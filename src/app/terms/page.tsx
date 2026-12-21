@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 
-import { SITE_NAME } from "@/lib/site";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: `Terms of Service — ${SITE_NAME}`,
-  description:
-    "The ground rules for using Unstack Learning's free academic help.",
-};
+const TITLE = "Terms of Service";
+const DESCRIPTION =
+  "The ground rules for using Unstack Learning's free academic help.";
+
+export const metadata: Metadata = publicPageMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

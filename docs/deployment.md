@@ -24,6 +24,8 @@ NEXT_PUBLIC_BACKEND_BASE_URL=https://your-api.com/api/v1
 
 `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `NEXT_PUBLIC_BACKEND_BASE_URL` are public and must be available to the browser. `CLERK_SECRET_KEY` is server-only.
 
+`NEXT_PUBLIC_SITE_URL` is optional and sets the canonical origin used in metadata, `sitemap.xml`, and `robots.txt`; it defaults to `https://unstacklearning.weamp.org`. Set it if you deploy to a different domain.
+
 ## Deploy targets
 
 Production deploys to **Vercel**:

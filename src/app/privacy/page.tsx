@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 
-import { SITE_NAME } from "@/lib/site";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: `Privacy Policy — ${SITE_NAME}`,
-  description:
-    "What information Unstack Learning collects, how it is used, and the choices available to you.",
-};
+const TITLE = "Privacy Policy";
+const DESCRIPTION =
+  "What information Unstack Learning collects, how it is used, and the choices available to you.";
+
+export const metadata: Metadata = publicPageMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (

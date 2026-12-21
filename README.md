@@ -103,6 +103,7 @@ src/
 | `CLERK_SECRET_KEY`                  | Clerk secret key (private, starts with `sk_`)               |
 | `NEXT_PUBLIC_BACKEND_BASE_URL`      | Unstack Learning API URL (default: `http://localhost:3000/api/v1`) |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`    | Web-push public key for push subscriptions (must match backend `VAPID_PUBLIC_KEY`) |
+| `NEXT_PUBLIC_SITE_URL`            | Canonical site origin for SEO metadata, sitemap, robots (default: `https://unstacklearning.weamp.org`) |
 
 ## Scripts
 
@@ -119,6 +120,7 @@ src/
 
 - [Authentication](docs/auth.md) — Clerk setup, middleware, auth patterns
 - [Theming](docs/theming.md) — Dark mode, CSS variables, custom tokens
+- [SEO](docs/seo.md) — Metadata, robots, sitemap, social cards
 - [Deployment](docs/deployment.md) — Build, environment variables, deploy targets
 
 ## License

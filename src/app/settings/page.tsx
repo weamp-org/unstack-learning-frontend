@@ -11,11 +11,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { SITE_NAME } from "@/lib/site";
-
 export const metadata: Metadata = {
-  title: `Settings — ${SITE_NAME}`,
+  title: "Settings",
   description: "Appearance and notification preferences for Unstack Learning.",
+  robots: { index: false, follow: false },
 };
 
 export default function SettingsPage() {

@@ -6,13 +6,13 @@ import { SITE_NAME } from "@/lib/site";
  * `noindex`, deliberately, and it stays in the footer.
  *
  * This page is about *repository commit history* — two outbound links to
- * GitHub contributor graphs — under a title that reads "Contributors —
+ * GitHub contributor graphs — under a title that reads "Contributors |
  * Unstack Learning". Being linked from everywhere is a reason to be
  * *correct* about what it claims to be, and the honest claim here is "this
  * is a repository page".
  */
 export const metadata: Metadata = {
-  title: `Contributors — ${SITE_NAME}`,
+  title: "Contributors",
   description: "The people who have built Unstack Learning.",
   robots: { index: false, follow: true },
 };
