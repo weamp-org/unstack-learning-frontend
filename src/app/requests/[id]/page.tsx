@@ -36,6 +36,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { UserAvatar } from "@/components/user-avatar";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import {
   acceptHelpRequest,
@@ -336,13 +337,19 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
         </CardHeader>
         {request.status === "ACCEPTED" && request.teacher?.bio ? (
           <CardContent>
-            <div className="rounded-md border bg-muted/40 p-3">
-              <p className="text-sm font-medium">
-                About {request.teacher.name}
-              </p>
-              <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">
-                {request.teacher.bio}
-              </p>
+            <div className="flex items-start gap-3 rounded-md border bg-muted/40 p-3">
+              <UserAvatar
+                name={request.teacher.name}
+                imageUrl={request.teacher.imageUrl}
+              />
+              <div>
+                <p className="text-sm font-medium">
+                  About {request.teacher.name}
+                </p>
+                <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">
+                  {request.teacher.bio}
+                </p>
+              </div>
             </div>
           </CardContent>
         ) : null}
