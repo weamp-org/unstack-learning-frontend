@@ -55,6 +55,15 @@ export interface HelpFeedback {
   updatedAt: string;
 }
 
+export interface HelpRequestMessage {
+  id: string;
+  requestId: string;
+  authorId: string;
+  body: string;
+  createdAt: string;
+  author: { id: string; name: string };
+}
+
 const linkSchema = z.object({
   url: z.string().url("Enter a valid URL.").max(2048, "URL is too long."),
 });
@@ -152,6 +161,24 @@ export async function upsertFeedback(
 
 export async function getFeedback(id: string): Promise<HelpFeedback> {
   const { data } = await api.get<HelpFeedback>(`/requests/${id}/feedback`);
+  return data;
+}
+
+export async function listMessages(id: string): Promise<HelpRequestMessage[]> {
+  const { data } = await api.get<HelpRequestMessage[]>(
+    `/requests/${id}/messages`,
+  );
+  return data;
+}
+
+export async function sendMessage(
+  id: string,
+  body: string,
+): Promise<HelpRequestMessage> {
+  const { data } = await api.post<HelpRequestMessage>(
+    `/requests/${id}/messages`,
+    { body },
+  );
   return data;
 }
 

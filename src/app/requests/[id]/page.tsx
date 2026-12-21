@@ -11,6 +11,7 @@ import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { MediaGallery } from "@/components/media/media-gallery";
+import { MessagesCard } from "@/components/requests/messages-card";
 import { RequestStatusBadge } from "@/components/requests/status-badge";
 import { RequireRoles } from "@/components/require-roles";
 import { FormRequiredNote, RequiredMark } from "@/components/required-mark";
@@ -249,6 +250,10 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
     (isAssignedTeacher || role === "ADMIN");
   const canEdit = isOwner && request.status === "OPEN";
   const canGiveFeedback = isOwner && request.status !== "OPEN";
+  const canViewMessages =
+    request.teacherId !== null &&
+    (isOwner || isAssignedTeacher || role === "ADMIN");
+  const canPostMessages = isOwner || isAssignedTeacher;
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
@@ -386,6 +391,14 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
           </CardContent>
         )}
       </Card>
+
+      {canViewMessages ? (
+        <MessagesCard
+          requestId={request.id}
+          meId={me.id}
+          canPost={canPostMessages}
+        />
+      ) : null}
 
       {request.feedback ? (
         <Card>

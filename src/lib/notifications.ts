@@ -4,7 +4,8 @@ export type NotificationType =
   | "REQUEST_CREATED"
   | "REQUEST_ACCEPTED"
   | "SESSION_UPDATED"
-  | "FEEDBACK_CREATED";
+  | "FEEDBACK_CREATED"
+  | "MESSAGE_CREATED";
 
 export interface InboxNotification {
   id: string;
@@ -126,6 +127,8 @@ export function notificationText(notification: InboxNotification): string {
       return `Session details were updated for “${notification.request.topic}”.`;
     case "FEEDBACK_CREATED":
       return `${actor} shared feedback on “${notification.request.topic}”.`;
+    case "MESSAGE_CREATED":
+      return `${actor} sent a message about “${notification.request.topic}”.`;
   }
 }
 
