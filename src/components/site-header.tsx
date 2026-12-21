@@ -8,11 +8,11 @@ import {
   useUser,
 } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { HeaderMenu } from "@/components/header-menu";
+import { LogoMark } from "@/components/logo-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { fetchCurrentUser } from "@/lib/users";
@@ -60,19 +60,11 @@ export function SiteHeader() {
         >
           {/*
             Decorative: the wordmark text beside it already names the site, so
-            this carries an empty alt rather than repeating "Unstack Learning"
-            to a screen reader twice.
-
-            The mark is a black glyph on transparency, so it inverts to white
-            in dark mode rather than disappearing into the dark header.
+            the mark carries aria-hidden rather than repeating "Unstack
+            Learning" to a screen reader twice. It inherits `currentColor`, so
+            it reads in both light and dark mode without an invert filter.
           */}
-          <Image
-            src="/android-chrome-192x192.png"
-            alt=""
-            width={24}
-            height={24}
-            className="size-6 dark:invert"
-          />
+          <LogoMark className="size-6 shrink-0" />
           Unstack Learning
         </Link>
 
