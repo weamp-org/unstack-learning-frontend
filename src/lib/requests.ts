@@ -114,6 +114,16 @@ export async function createHelpRequest(
   return data;
 }
 
+/** Level from the learner's most recent request, for prefilling the next one. */
+export async function getLastRequestLevel(): Promise<{
+  level: string | null;
+}> {
+  const { data } = await api.get<{ level: string | null }>(
+    "/requests/me/last-level",
+  );
+  return data;
+}
+
 export async function listMyHelpRequests(): Promise<HelpRequest[]> {
   const { data } = await api.get<HelpRequest[]>("/requests/me");
   return data;

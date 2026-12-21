@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { MediaFields } from "@/components/media/media-fields";
@@ -26,6 +26,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useMediaUploads } from "@/hooks/use-media-uploads";
 import {
   createHelpRequest,
+  getLastRequestLevel,
   type HelpRequestFormValues,
   helpRequestFormSchema,
   MAX_LEVEL_LENGTH,
@@ -66,6 +67,22 @@ function NewRequestForm() {
   });
   const links = useFieldArray({ control: form.control, name: "links" });
   const media = useMediaUploads();
+
+  // Remember the level from the last request. It's editable like any other
+  // field, and if the learner cleared it last time there is nothing to
+  // prefill — an older value must not resurface.
+  const lastLevelQuery = useQuery({
+    queryKey: ["requests", "last-level"],
+    queryFn: getLastRequestLevel,
+  });
+  const lastLevel = lastLevelQuery.data?.level ?? null;
+  const [levelPrefilled, setLevelPrefilled] = useState(false);
+  const { setValue, getFieldState } = form;
+  useEffect(() => {
+    if (!lastLevel || getFieldState("level").isDirty) return;
+    setValue("level", lastLevel, { shouldDirty: false });
+    setLevelPrefilled(true);
+  }, [lastLevel, getFieldState, setValue]);
 
   const createMutation = useMutation({
     mutationFn: createHelpRequest,
@@ -201,6 +218,12 @@ function NewRequestForm() {
                   placeholder="e.g. SHS 2, university year 1"
                   aria-invalid={fieldState.invalid}
                 />
+                {levelPrefilled && !form.formState.dirtyFields.level ? (
+                  <p className="text-xs text-muted-foreground">
+                    Prefilled from your last request — update it if it&apos;s
+                    changed.
+                  </p>
+                ) : null}
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />
                 )}
