@@ -341,6 +341,7 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
               <UserAvatar
                 name={request.teacher.name}
                 imageUrl={request.teacher.imageUrl}
+                className="size-14 text-lg"
               />
               <div>
                 <p className="text-sm font-medium">
