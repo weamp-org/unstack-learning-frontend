@@ -11,6 +11,7 @@ Unstack Learning connects learners with teachers for live help sessions. Learner
 - **Teacher queue** — `teacher/requests` (subject filter + search, oldest first) → shared detail for accept/decline/session edit
 - **Teacher setup** — `teacher/subjects` + `teacher/availability` (weekly windows + overrides)
 - **Notifications + push** — Inbox, header menu badge (5min backstop poll), push toggle via web-push
+- **PWA** — Installable manifest (maskable icon, shortcuts), offline fallback page, static-asset caching service worker, install card in Settings
 - **Admin** — `admin/overview|subjects|users` (`<AdminOnly>`)
 - **Dark mode** — Light/dark/system toggle via `next-themes`
 - **UI components** — shadcn/ui (radix-nova style) with Tailwind v4
@@ -121,6 +122,7 @@ src/
 - [Authentication](docs/auth.md) — Clerk setup, middleware, auth patterns
 - [Theming](docs/theming.md) — Dark mode, CSS variables, custom tokens
 - [SEO](docs/seo.md) — Metadata, robots, sitemap, social cards
+- [PWA](docs/pwa.md) — Manifest, service worker caching, offline page, install UX
 - [Deployment](docs/deployment.md) — Build, environment variables, deploy targets
 
 ## License

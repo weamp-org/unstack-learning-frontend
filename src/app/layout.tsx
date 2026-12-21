@@ -1,7 +1,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Geist,
   Geist_Mono,
@@ -10,6 +10,7 @@ import {
   Manrope,
 } from "next/font/google";
 
+import { PwaBootstrap } from "@/components/pwa-bootstrap";
 import { QueryProvider } from "@/components/query-provider";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -52,6 +53,15 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: "default",
+  },
+  // Next emits `mobile-web-app-capable`; older iOS Safari still checks this one.
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
@@ -71,6 +81,14 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
+};
+
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
 };
 
 export default function RootLayout({
@@ -123,6 +141,7 @@ export default function RootLayout({
                 </main>
                 <SiteFooter />
                 <Toaster />
+                <PwaBootstrap />
               </AuthTokenSetter>
             </QueryProvider>
           </ClerkProvider>

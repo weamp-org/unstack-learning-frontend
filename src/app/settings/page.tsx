@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { InstallPrompt } from "@/components/install-prompt";
 import { LearnerDetailsForm } from "@/components/learner-details-form";
 import { PushToggle } from "@/components/push-toggle";
 import { TeacherIntroForm } from "@/components/teacher-intro-form";
@@ -42,6 +43,8 @@ export default function SettingsPage() {
           <ThemeSetting />
         </CardContent>
       </Card>
+
+      <InstallPrompt />
 
       <PushToggle />
     </div>
