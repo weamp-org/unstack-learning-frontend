@@ -25,7 +25,7 @@ export interface HelpRequest {
   /** Signed URLs on detail/mine; queue rows only carry id and kind. */
   media?: MediaAttachment[];
   learner?: { id: string; name: string };
-  teacher?: { id: string; name: string } | null;
+  teacher?: { id: string; name: string; bio: string | null } | null;
   session?: HelpSession | null;
   feedback?: HelpFeedback | null;
   /** Queue only: false when no teacher has claimed this request's subject. */

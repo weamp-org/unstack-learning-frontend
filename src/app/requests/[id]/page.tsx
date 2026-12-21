@@ -322,6 +322,18 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
                 : "This request is closed."}
           </CardDescription>
         </CardHeader>
+        {request.status === "ACCEPTED" && request.teacher?.bio ? (
+          <CardContent>
+            <div className="rounded-md border bg-muted/40 p-3">
+              <p className="text-sm font-medium">
+                About {request.teacher.name}
+              </p>
+              <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">
+                {request.teacher.bio}
+              </p>
+            </div>
+          </CardContent>
+        ) : null}
         {request.status === "ACCEPTED" &&
         (request.session?.sessionUrl || request.session?.scheduledAt) ? (
           <CardContent className="flex flex-col gap-2">
