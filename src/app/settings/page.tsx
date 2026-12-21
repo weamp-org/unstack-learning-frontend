@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { LearnerDetailsForm } from "@/components/learner-details-form";
 import { PushToggle } from "@/components/push-toggle";
 import { TeacherIntroForm } from "@/components/teacher-intro-form";
 import { ThemeSetting } from "@/components/theme-setting";
@@ -28,6 +29,8 @@ export default function SettingsPage() {
       </div>
 
       <TeacherIntroForm />
+
+      <LearnerDetailsForm />
 
       <Card>
         <CardHeader>

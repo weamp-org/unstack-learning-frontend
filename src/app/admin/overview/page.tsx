@@ -66,7 +66,7 @@ function Overview() {
     );
   }
 
-  const { overview, responsiveness, bySubject, byTeacher, feedback } =
+  const { overview, responsiveness, bySubject, byTeacher, feedback, schools } =
     statsQuery.data;
 
   return (
@@ -251,6 +251,47 @@ function Overview() {
                 </ul>
               ) : null}
             </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Schools</CardTitle>
+          <CardDescription>
+            Which schools learners come from, based on the optional school on
+            their profile. Spelling variants count separately.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3">
+            <StatLine
+              label="Learners with a school set"
+              value={String(schools.learnersWithSchool)}
+            />
+            <StatLine
+              label="Learners without one"
+              value={String(schools.learnersWithoutSchool)}
+            />
+          </div>
+          {schools.topSchools.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No learner has shared a school yet.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {schools.topSchools.map((row) => (
+                <li
+                  key={row.name}
+                  className="flex items-center justify-between gap-2 text-sm"
+                >
+                  <span className="font-medium">{row.name}</span>
+                  <span className="text-muted-foreground">
+                    {row.count} learner{row.count === 1 ? "" : "s"}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </CardContent>
       </Card>

@@ -81,6 +81,39 @@ export async function setMyTeachingSubjects(
   return data;
 }
 
+export const MAX_SUBJECT_WISH_LENGTH = 80;
+
+export const subjectWishSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Enter a subject name.")
+    .max(
+      MAX_SUBJECT_WISH_LENGTH,
+      `Subject must be ${MAX_SUBJECT_WISH_LENGTH} characters or fewer.`,
+    ),
+});
+
+export type SubjectWishValues = z.infer<typeof subjectWishSchema>;
+
+/** Subject a learner wants help with that isn't in the catalog yet. */
+export interface SubjectWish {
+  name: string;
+  count: number;
+  latestAt: string;
+}
+
+/** Records demand for a missing subject; one row per learner per subject. */
+export async function submitSubjectWish(name: string): Promise<void> {
+  await api.post("/subjects/wishes", { name });
+}
+
+/** Admin demand list, most requested first. */
+export async function listSubjectWishes(): Promise<SubjectWish[]> {
+  const { data } = await api.get<SubjectWish[]>("/subjects/wishes");
+  return data;
+}
+
 export function subjectErrorMessage(error: unknown, fallback: string): string {
   return apiErrorMessage(error, fallback, {
     409: "A subject with that name already exists.",

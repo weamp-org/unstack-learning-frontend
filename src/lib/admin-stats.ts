@@ -55,12 +55,24 @@ export interface StatsFeedback {
   recentComments: StatsFeedbackComment[];
 }
 
+export interface StatsSchool {
+  name: string;
+  count: number;
+}
+
+export interface StatsSchools {
+  topSchools: StatsSchool[];
+  learnersWithSchool: number;
+  learnersWithoutSchool: number;
+}
+
 export interface AdminStats {
   overview: StatsOverview;
   responsiveness: StatsResponsiveness;
   bySubject: StatsBySubject[];
   byTeacher: StatsByTeacher[];
   feedback: StatsFeedback;
+  schools: StatsSchools;
 }
 
 export async function fetchAdminStats(): Promise<AdminStats> {

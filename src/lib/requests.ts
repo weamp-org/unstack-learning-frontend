@@ -15,6 +15,8 @@ export interface HelpRequest {
   learnerId: string;
   subjectId: string;
   topic: string;
+  /** Optional class/level the learner was in when asking ("SHS 2"). */
+  level: string | null;
   details: string | null;
   status: HelpRequestStatus;
   teacherId: string | null;
@@ -24,7 +26,7 @@ export interface HelpRequest {
   links: HelpLink[];
   /** Signed URLs on detail/mine; queue rows only carry id and kind. */
   media?: MediaAttachment[];
-  learner?: { id: string; name: string };
+  learner?: { id: string; name: string; school?: string | null };
   teacher?: { id: string; name: string; bio: string | null } | null;
   session?: HelpSession | null;
   feedback?: HelpFeedback | null;
@@ -68,12 +70,23 @@ const linkSchema = z.object({
   url: z.string().url("Enter a valid URL.").max(2048, "URL is too long."),
 });
 
+export const MAX_LEVEL_LENGTH = 60;
+
+export const levelSchema = z
+  .string()
+  .trim()
+  .max(
+    MAX_LEVEL_LENGTH,
+    `Level must be ${MAX_LEVEL_LENGTH} characters or fewer.`,
+  );
+
 export const helpRequestFormSchema = z.object({
   subjectId: z.string().min(1, "Choose a subject."),
   topic: z
     .string()
     .min(1, "Give your request a topic.")
     .max(120, "Topic must be 120 characters or fewer."),
+  level: levelSchema,
   // Optional: context can come from links, photos, or a voice note. The form
   // enforces "at least one" and "audio needs a written summary".
   details: z
@@ -88,6 +101,7 @@ export type HelpRequestFormValues = z.infer<typeof helpRequestFormSchema>;
 export interface CreateHelpRequestInput {
   subjectId: string;
   topic: string;
+  level?: string;
   details?: string;
   links?: { url: string }[];
   mediaIds?: string[];
@@ -142,7 +156,12 @@ export async function closeHelpRequest(id: string): Promise<HelpRequest> {
 
 export async function updateHelpRequest(
   id: string,
-  input: { topic?: string; details?: string; links?: { url: string }[] },
+  input: {
+    topic?: string;
+    level?: string;
+    details?: string;
+    links?: { url: string }[];
+  },
 ): Promise<HelpRequest> {
   const { data } = await api.patch<HelpRequest>(`/requests/${id}`, input);
   return data;

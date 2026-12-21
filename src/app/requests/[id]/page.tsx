@@ -45,6 +45,8 @@ import {
   type FeedbackFormValues,
   feedbackFormSchema,
   getHelpRequest,
+  levelSchema,
+  MAX_LEVEL_LENGTH,
   requestErrorMessage,
   toDateTimeLocal,
   updateHelpRequest,
@@ -60,6 +62,7 @@ const editRequestSchema = z.object({
     .string()
     .min(1, "Give your request a topic.")
     .max(120, "Topic must be 120 characters or fewer."),
+  level: levelSchema,
   details: z
     .string()
     .trim()
@@ -178,6 +181,8 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
     mutationFn: (values: EditRequestValues) =>
       updateHelpRequest(id, {
         topic: values.topic,
+        // An empty string clears the level server-side.
+        level: values.level,
         details: values.details,
         links: values.links,
       }),
@@ -261,7 +266,9 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
         <h1 className="text-3xl font-bold tracking-tight">{request.topic}</h1>
         <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
           <span>
-            {request.subject.name} · {formatDate(request.createdAt)}
+            {request.subject.name}
+            {request.level ? ` · ${request.level}` : ""} ·{" "}
+            {formatDate(request.createdAt)}
           </span>
           <RequestStatusBadge status={request.status} />
         </p>
@@ -335,6 +342,18 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
               </p>
               <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">
                 {request.teacher.bio}
+              </p>
+            </div>
+          </CardContent>
+        ) : null}
+        {(isAssignedTeacher || role === "ADMIN") && request.learner?.school ? (
+          <CardContent>
+            <div className="rounded-md border bg-muted/40 p-3">
+              <p className="text-sm font-medium">
+                About {request.learner.name}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {request.learner.school}
               </p>
             </div>
           </CardContent>
@@ -546,6 +565,7 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
             key={request.updatedAt}
             defaultValues={{
               topic: request.topic,
+              level: request.level ?? "",
               details: request.details ?? "",
               links: request.links.map((link) => ({ url: link.url })),
             }}
@@ -613,6 +633,22 @@ function EditRequestForm({
                 Topic <RequiredMark />
               </FieldLabel>
               <Input {...field} aria-invalid={fieldState.invalid} />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+        <Controller
+          name="level"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel>Level</FieldLabel>
+              <Input
+                {...field}
+                maxLength={MAX_LEVEL_LENGTH}
+                placeholder="e.g. SHS 2, university year 1"
+                aria-invalid={fieldState.invalid}
+              />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
           )}

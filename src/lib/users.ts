@@ -13,12 +13,28 @@ export interface ManagedUser {
   role: UserRole;
   /** Self-written intro shown to learners once the teacher accepts. */
   bio: string | null;
+  /** Optional school name, shown only to the teacher assigned to a request. */
+  school: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
 /** Must match MAX_BIO_LENGTH in the backend's UpdateProfileDto. */
 export const MAX_BIO_LENGTH = 300;
+/** Must match MAX_SCHOOL_LENGTH in the backend's UpdateProfileDto. */
+export const MAX_SCHOOL_LENGTH = 100;
+
+export const learnerDetailsSchema = z.object({
+  school: z
+    .string()
+    .trim()
+    .max(
+      MAX_SCHOOL_LENGTH,
+      `School must be ${MAX_SCHOOL_LENGTH} characters or fewer.`,
+    ),
+});
+
+export type LearnerDetailsValues = z.infer<typeof learnerDetailsSchema>;
 
 export const teacherIntroSchema = z.object({
   bio: z
@@ -46,7 +62,8 @@ export async function listUsers(params?: {
 }
 
 export async function updateMyProfile(input: {
-  bio: string;
+  bio?: string;
+  school?: string;
 }): Promise<ManagedUser> {
   const { data } = await api.patch<ManagedUser>("/users/me/profile", input);
   return data;

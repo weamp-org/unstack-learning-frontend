@@ -21,10 +21,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatDate } from "@/lib/datetime";
 import {
   createSubject,
   deleteSubject,
   listSubjects,
+  listSubjectWishes,
   type Subject,
   subjectErrorMessage,
   type UpdateSubjectInput,
@@ -46,6 +48,8 @@ function SubjectsManager() {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Subject | null>(null);
+  // Prefills the "new subject" dialog when adding from a learner's request.
+  const [prefillName, setPrefillName] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Subject | null>(null);
   const [statusFilter, setStatusFilter] = useState<
     "all" | "active" | "inactive"
@@ -54,6 +58,12 @@ function SubjectsManager() {
   const subjectsQuery = useQuery({
     queryKey: ADMIN_SUBJECTS_KEY,
     queryFn: () => listSubjects(true),
+    retry: false,
+  });
+
+  const wishesQuery = useQuery({
+    queryKey: ["subject-wishes"],
+    queryFn: listSubjectWishes,
     retry: false,
   });
 
@@ -98,6 +108,13 @@ function SubjectsManager() {
 
   function openCreate() {
     setEditing(null);
+    setPrefillName(null);
+    setDialogOpen(true);
+  }
+
+  function openFromWish(name: string) {
+    setEditing(null);
+    setPrefillName(name);
     setDialogOpen(true);
   }
 
@@ -159,11 +176,73 @@ function SubjectsManager() {
         />
       )}
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Requested by learners</CardTitle>
+          <CardDescription>
+            Subjects learners wanted help with that aren&apos;t in the catalog
+            yet. Most requested first.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {wishesQuery.isPending ? (
+            <p className="text-sm text-muted-foreground">
+              Loading requested subjects…
+            </p>
+          ) : wishesQuery.isError ? (
+            <div className="flex flex-col items-start gap-2">
+              <p className="text-sm text-muted-foreground">
+                Couldn&apos;t load requested subjects.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => wishesQuery.refetch()}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : wishesQuery.data.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nothing requested yet.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {wishesQuery.data.map((wish) => (
+                <li
+                  key={wish.name}
+                  className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                >
+                  <span>
+                    <span className="font-medium">{wish.name}</span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {wish.count} request{wish.count === 1 ? "" : "s"} · last{" "}
+                      {formatDate(wish.latestAt)}
+                    </span>
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openFromWish(wish.name)}
+                  >
+                    Add as subject
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
       <Dialog
         open={dialogOpen}
         onOpenChange={(open) => {
           setDialogOpen(open);
-          if (!open) setEditing(null);
+          if (!open) {
+            setEditing(null);
+            setPrefillName(null);
+          }
         }}
       >
         <DialogContent>
@@ -178,14 +257,16 @@ function SubjectsManager() {
             </DialogDescription>
           </DialogHeader>
           <SubjectForm
-            key={editing?.id ?? "new"}
+            key={editing?.id ?? (prefillName ? `wish-${prefillName}` : "new")}
             defaultValues={
               editing
                 ? {
                     name: editing.name,
                     description: editing.description ?? "",
                   }
-                : undefined
+                : prefillName
+                  ? { name: prefillName, description: "" }
+                  : undefined
             }
             submitLabel={editing ? "Save changes" : "Create subject"}
             submitting={submitting}

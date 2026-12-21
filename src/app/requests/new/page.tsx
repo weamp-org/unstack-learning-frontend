@@ -4,11 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { MediaFields } from "@/components/media/media-fields";
 import { RequireRoles } from "@/components/require-roles";
 import { FormRequiredNote, RequiredMark } from "@/components/required-mark";
+import { SubjectWishDialog } from "@/components/subjects/subject-wish-dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
@@ -26,6 +28,7 @@ import {
   createHelpRequest,
   type HelpRequestFormValues,
   helpRequestFormSchema,
+  MAX_LEVEL_LENGTH,
   requestErrorMessage,
 } from "@/lib/requests";
 import { listSubjects } from "@/lib/subjects";
@@ -43,6 +46,8 @@ function NewRequestForm() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
+  const [wishOpen, setWishOpen] = useState(false);
+
   const subjectsQuery = useQuery({
     queryKey: ["subjects"],
     queryFn: () => listSubjects(),
@@ -51,7 +56,13 @@ function NewRequestForm() {
 
   const form = useForm<HelpRequestFormValues>({
     resolver: zodResolver(helpRequestFormSchema),
-    defaultValues: { subjectId: "", topic: "", details: "", links: [] },
+    defaultValues: {
+      subjectId: "",
+      topic: "",
+      level: "",
+      details: "",
+      links: [],
+    },
   });
   const links = useFieldArray({ control: form.control, name: "links" });
   const media = useMediaUploads();
@@ -99,6 +110,7 @@ function NewRequestForm() {
             createMutation.mutate({
               subjectId: values.subjectId,
               topic: values.topic,
+              level: values.level || undefined,
               details: details || undefined,
               links,
               mediaIds: media.readyIds,
@@ -144,6 +156,15 @@ function NewRequestForm() {
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />
                 )}
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto self-start px-0 text-muted-foreground"
+                  onClick={() => setWishOpen(true)}
+                >
+                  Can&apos;t find your subject? Tell us
+                </Button>
               </Field>
             )}
           />
@@ -159,6 +180,25 @@ function NewRequestForm() {
                   {...field}
                   id="request-topic"
                   placeholder="e.g. Differentiation"
+                  aria-invalid={fieldState.invalid}
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+          <Controller
+            name="level"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="request-level">Level</FieldLabel>
+                <Input
+                  {...field}
+                  id="request-level"
+                  maxLength={MAX_LEVEL_LENGTH}
+                  placeholder="e.g. SHS 2, university year 1"
                   aria-invalid={fieldState.invalid}
                 />
                 {fieldState.invalid && (
@@ -249,6 +289,8 @@ function NewRequestForm() {
           </Button>
         </form>
       </Form>
+
+      <SubjectWishDialog open={wishOpen} onOpenChange={setWishOpen} />
     </div>
   );
 }
