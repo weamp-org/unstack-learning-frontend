@@ -18,10 +18,10 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { apiErrorMessage } from "@/lib/api";
 import {
   MAX_SUBJECT_WISH_LENGTH,
   type SubjectWishValues,
-  subjectErrorMessage,
   subjectWishSchema,
   submitSubjectWish,
 } from "@/lib/subjects";
@@ -50,7 +50,7 @@ export function SubjectWishDialog({
       onOpenChange(false);
     },
     onError: (error) =>
-      errorToast(subjectErrorMessage(error, "Could not send that.")),
+      errorToast(apiErrorMessage(error, "Could not send that.")),
   });
 
   return (

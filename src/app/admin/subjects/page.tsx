@@ -69,6 +69,9 @@ function SubjectsManager() {
 
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: ADMIN_SUBJECTS_KEY });
+    // Creating/reactivating a subject hides matching wishes; deactivating one
+    // brings them back.
+    queryClient.invalidateQueries({ queryKey: ["subject-wishes"] });
   }
 
   const createMutation = useMutation({
