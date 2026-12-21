@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PushToggle } from "@/components/push-toggle";
+import { TeacherIntroForm } from "@/components/teacher-intro-form";
 import { ThemeSetting } from "@/components/theme-setting";
 import {
   Card,
@@ -25,6 +26,8 @@ export default function SettingsPage() {
           Appearance and notification preferences for this device.
         </p>
       </div>
+
+      <TeacherIntroForm />
 
       <Card>
         <CardHeader>

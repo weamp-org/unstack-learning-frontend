@@ -11,6 +11,7 @@ import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { MediaGallery } from "@/components/media/media-gallery";
+import { MessagesCard } from "@/components/requests/messages-card";
 import { RequestStatusBadge } from "@/components/requests/status-badge";
 import { RequireRoles } from "@/components/require-roles";
 import { FormRequiredNote, RequiredMark } from "@/components/required-mark";
@@ -249,6 +250,10 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
     (isAssignedTeacher || role === "ADMIN");
   const canEdit = isOwner && request.status === "OPEN";
   const canGiveFeedback = isOwner && request.status !== "OPEN";
+  const canViewMessages =
+    request.teacherId !== null &&
+    (isOwner || isAssignedTeacher || role === "ADMIN");
+  const canPostMessages = isOwner || isAssignedTeacher;
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
@@ -322,6 +327,18 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
                 : "This request is closed."}
           </CardDescription>
         </CardHeader>
+        {request.status === "ACCEPTED" && request.teacher?.bio ? (
+          <CardContent>
+            <div className="rounded-md border bg-muted/40 p-3">
+              <p className="text-sm font-medium">
+                About {request.teacher.name}
+              </p>
+              <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">
+                {request.teacher.bio}
+              </p>
+            </div>
+          </CardContent>
+        ) : null}
         {request.status === "ACCEPTED" &&
         (request.session?.sessionUrl || request.session?.scheduledAt) ? (
           <CardContent className="flex flex-col gap-2">
@@ -374,6 +391,14 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
           </CardContent>
         )}
       </Card>
+
+      {canViewMessages ? (
+        <MessagesCard
+          requestId={request.id}
+          meId={me.id}
+          canPost={canPostMessages}
+        />
+      ) : null}
 
       {request.feedback ? (
         <Card>

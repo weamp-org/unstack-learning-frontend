@@ -25,7 +25,7 @@ export interface HelpRequest {
   /** Signed URLs on detail/mine; queue rows only carry id and kind. */
   media?: MediaAttachment[];
   learner?: { id: string; name: string };
-  teacher?: { id: string; name: string } | null;
+  teacher?: { id: string; name: string; bio: string | null } | null;
   session?: HelpSession | null;
   feedback?: HelpFeedback | null;
   /** Queue only: false when no teacher has claimed this request's subject. */
@@ -53,6 +53,15 @@ export interface HelpFeedback {
   comment: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface HelpRequestMessage {
+  id: string;
+  requestId: string;
+  authorId: string;
+  body: string;
+  createdAt: string;
+  author: { id: string; name: string };
 }
 
 const linkSchema = z.object({
@@ -152,6 +161,24 @@ export async function upsertFeedback(
 
 export async function getFeedback(id: string): Promise<HelpFeedback> {
   const { data } = await api.get<HelpFeedback>(`/requests/${id}/feedback`);
+  return data;
+}
+
+export async function listMessages(id: string): Promise<HelpRequestMessage[]> {
+  const { data } = await api.get<HelpRequestMessage[]>(
+    `/requests/${id}/messages`,
+  );
+  return data;
+}
+
+export async function sendMessage(
+  id: string,
+  body: string,
+): Promise<HelpRequestMessage> {
+  const { data } = await api.post<HelpRequestMessage>(
+    `/requests/${id}/messages`,
+    { body },
+  );
   return data;
 }
 
