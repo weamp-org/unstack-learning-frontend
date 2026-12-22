@@ -46,10 +46,13 @@ function vapidPublicKey(): string {
 }
 
 async function serviceWorkerRegistration(): Promise<ServiceWorkerRegistration> {
-  return navigator.serviceWorker.register("/sw.js", {
+  await navigator.serviceWorker.register("/sw.js", {
     scope: "/",
     updateViaCache: "none",
   });
+  // PushManager.subscribe needs an active worker, which registration alone
+  // doesn't guarantee on a first visit.
+  return navigator.serviceWorker.ready;
 }
 
 /** The browser's current subscription for our worker, if any. */
@@ -87,6 +90,15 @@ export async function unsubscribeDevice(): Promise<void> {
   if (endpoint) {
     await api.delete("/push/subscriptions", { data: { endpoint } });
   }
+}
+
+export async function listMyPushSubscriptions(): Promise<
+  PushSubscriptionRow[]
+> {
+  const { data } = await api.get<PushSubscriptionRow[]>(
+    "/push/subscriptions/me",
+  );
+  return data;
 }
 
 export async function sendTestPush(): Promise<PushSendResult> {

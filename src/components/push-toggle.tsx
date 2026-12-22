@@ -13,6 +13,7 @@ import {
 import {
   getBrowserSubscription,
   isPushSupported,
+  listMyPushSubscriptions,
   pushErrorMessage,
   sendTestPush,
   subscribeDevice,
@@ -38,8 +39,15 @@ export function PushToggle() {
         return;
       }
       try {
-        const subscription = await getBrowserSubscription();
-        if (!cancelled) setState(subscription ? "on" : "off");
+        const [subscription, rows] = await Promise.all([
+          getBrowserSubscription(),
+          listMyPushSubscriptions(),
+        ]);
+        const endpoint = subscription?.endpoint;
+        const registered =
+          endpoint !== undefined &&
+          rows.some((row) => row.endpoint === endpoint);
+        if (!cancelled) setState(registered ? "on" : "off");
       } catch {
         if (!cancelled) setState("off");
       }
