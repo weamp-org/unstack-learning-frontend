@@ -72,20 +72,6 @@ function AvailabilityManager() {
     retry: false,
   });
 
-  if (draft === null && windowsQuery.data !== undefined) {
-    const initial: DraftWeek = {};
-    for (const day of WEEKDAYS) initial[day.value] = [];
-    for (const window of windowsQuery.data) {
-      initial[window.weekday]?.push({
-        key: window.id,
-        id: window.id,
-        start: window.startTime,
-        end: window.endTime,
-      });
-    }
-    setDraft(initial);
-  }
-
   const saveMutation = useMutation({
     mutationFn: async (plan: {
       deletes: string[];
@@ -103,8 +89,10 @@ function AvailabilityManager() {
         ),
       );
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: MINE_KEY });
+    onSuccess: async () => {
+      // Wait for the fresh windows before dropping the draft; otherwise the
+      // UI would briefly fall back to the stale server snapshot.
+      await queryClient.invalidateQueries({ queryKey: MINE_KEY });
       setDraft(null);
       toast.success("Availability saved.");
     },
