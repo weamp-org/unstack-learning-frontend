@@ -5,6 +5,7 @@ import { ImageIcon, MicIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { BackLink } from "@/components/back-link";
 import { RequireRoles } from "@/components/require-roles";
 import { Button } from "@/components/ui/button";
 import {
@@ -115,6 +116,7 @@ function RequestQueue() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+      <BackLink href="/dashboard">Back to dashboard</BackLink>
       <h1 className="text-3xl font-bold tracking-tight">Review queue</h1>
       {isAdmin ? (
         <p className="text-muted-foreground">

@@ -1,9 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useEffect } from "react";
 
 import { AdminOnly } from "@/components/admin-only";
+import { BackLink } from "@/components/back-link";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,6 +20,8 @@ import {
   formatDuration,
   formatWaitMinutes,
 } from "@/lib/admin-stats";
+import { formatDate } from "@/lib/datetime";
+import { listSubjectWishes } from "@/lib/subjects";
 import { errorToast } from "@/lib/toast";
 
 export default function AdminOverviewPage() {
@@ -35,6 +39,14 @@ function Overview() {
     retry: false,
   });
 
+  // Shares its cache key with the Subjects page, so adding a subject there
+  // drops it off this list too.
+  const wishesQuery = useQuery({
+    queryKey: ["subject-wishes"],
+    queryFn: listSubjectWishes,
+    retry: false,
+  });
+
   const errorMessage = statsQuery.isError
     ? adminStatsErrorMessage(statsQuery.error, "Couldn't load stats.")
     : null;
@@ -48,6 +60,7 @@ function Overview() {
   if (statsQuery.isPending) {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+        <BackLink href="/dashboard">Back to dashboard</BackLink>
         <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
         <p className="text-sm text-muted-foreground">Loading stats…</p>
       </div>
@@ -57,6 +70,7 @@ function Overview() {
   if (statsQuery.isError) {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-col items-start gap-4 p-8">
+        <BackLink href="/dashboard">Back to dashboard</BackLink>
         <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
         <p className="text-sm text-muted-foreground">{errorMessage}</p>
         <Button variant="outline" onClick={() => statsQuery.refetch()}>
@@ -71,6 +85,7 @@ function Overview() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-8">
+      <BackLink href="/dashboard">Back to dashboard</BackLink>
       <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
 
       <section aria-label="Totals" className="grid grid-cols-2 gap-3">
@@ -153,6 +168,59 @@ function Overview() {
               ))}
             </ul>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Requested by learners</CardTitle>
+          <CardDescription>
+            Subjects learners asked for that aren&apos;t in the catalog yet.
+            Unsupported demand — most requested first.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {wishesQuery.isPending ? (
+            <p className="text-sm text-muted-foreground">
+              Loading requested subjects…
+            </p>
+          ) : wishesQuery.isError ? (
+            <div className="flex flex-col items-start gap-2">
+              <p className="text-sm text-muted-foreground">
+                Couldn&apos;t load requested subjects.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => wishesQuery.refetch()}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : wishesQuery.data.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nothing requested yet — learners can tell us from the new-request
+              form.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {wishesQuery.data.slice(0, 5).map((wish) => (
+                <li
+                  key={wish.name}
+                  className="flex items-center justify-between gap-2 text-sm"
+                >
+                  <span className="font-medium">{wish.name}</span>
+                  <span className="text-muted-foreground">
+                    {wish.count} request{wish.count === 1 ? "" : "s"} · last{" "}
+                    {formatDate(wish.latestAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Button variant="outline" size="sm" asChild className="self-start">
+            <Link href="/admin/subjects">Manage subjects</Link>
+          </Button>
         </CardContent>
       </Card>
 

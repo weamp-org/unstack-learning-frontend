@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AdminOnly } from "@/components/admin-only";
+import { BackLink } from "@/components/back-link";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -73,6 +74,7 @@ function UsersManager() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+      <BackLink href="/admin/overview">Back to overview</BackLink>
       <h1 className="text-3xl font-bold tracking-tight">Manage users</h1>
 
       <form

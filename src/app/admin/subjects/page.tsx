@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AdminOnly } from "@/components/admin-only";
+import { BackLink } from "@/components/back-link";
 import { SubjectForm } from "@/components/subjects/subject-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -130,6 +131,7 @@ function SubjectsManager() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+      <BackLink href="/admin/overview">Back to overview</BackLink>
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">Manage subjects</h1>
         <Button onClick={openCreate}>New subject</Button>

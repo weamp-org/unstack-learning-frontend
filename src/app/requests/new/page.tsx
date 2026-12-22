@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { BackLink } from "@/components/back-link";
 import { MediaFields } from "@/components/media/media-fields";
 import { RequireRoles } from "@/components/require-roles";
 import { FormRequiredNote, RequiredMark } from "@/components/required-mark";
@@ -97,6 +98,7 @@ function NewRequestForm() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+      <BackLink href="/dashboard">Back to dashboard</BackLink>
       <h1 className="text-3xl font-bold tracking-tight">Request help</h1>
       <p className="text-muted-foreground">
         Add at least one of: a description, a link, a photo, or a voice note.

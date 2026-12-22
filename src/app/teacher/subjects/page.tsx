@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BackLink } from "@/components/back-link";
 import { RequireRoles } from "@/components/require-roles";
 import { Button } from "@/components/ui/button";
 import {
@@ -75,6 +76,7 @@ function TeachingSubjectsForm() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+      <BackLink href="/dashboard">Back to dashboard</BackLink>
       <h1 className="text-3xl font-bold tracking-tight">Your subjects</h1>
       <p className="text-muted-foreground">
         Choose the subjects you can help learners with.

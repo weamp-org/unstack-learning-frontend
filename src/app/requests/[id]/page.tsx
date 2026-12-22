@@ -4,12 +4,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { XIcon } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { BackLink } from "@/components/back-link";
 import { MediaGallery } from "@/components/media/media-gallery";
 import { MessagesCard } from "@/components/requests/messages-card";
 import { RequestStatusBadge } from "@/components/requests/status-badge";
@@ -56,7 +56,7 @@ import {
 } from "@/lib/requests";
 import { getMyTeachingSubjects } from "@/lib/subjects";
 import { errorToast } from "@/lib/toast";
-import { fetchCurrentUser } from "@/lib/users";
+import { fetchCurrentUser, type UserRole } from "@/lib/users";
 
 const editRequestSchema = z.object({
   topic: z
@@ -75,6 +75,14 @@ const editRequestSchema = z.object({
 });
 
 type EditRequestValues = z.infer<typeof editRequestSchema>;
+
+function backLinkFor(role: UserRole | undefined, isOwner: boolean) {
+  if (isOwner) return { href: "/requests/me", label: "Back to my requests" };
+  if (role === "TEACHER" || role === "ADMIN") {
+    return { href: "/teacher/requests", label: "Back to review queue" };
+  }
+  return { href: "/dashboard", label: "Back to dashboard" };
+}
 
 export default function HelpRequestDetailPage({
   params,
@@ -211,9 +219,12 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
       errorToast(requestErrorMessage(error, "Could not save feedback.")),
   });
 
+  const errorBack = backLinkFor(role, false);
+
   if (requestQuery.isPending || meQuery.isPending) {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+        <BackLink href="/dashboard">Back to dashboard</BackLink>
         <p className="text-sm text-muted-foreground">Loading request…</p>
       </div>
     );
@@ -222,15 +233,11 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
   if (requestQuery.isError || meQuery.isError) {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+        <BackLink href={errorBack.href}>{errorBack.label}</BackLink>
         <p className="text-sm text-muted-foreground">
           Couldn&apos;t load this request. It may not exist or belong to someone
           else.
         </p>
-        <div>
-          <Button variant="outline" asChild>
-            <Link href="/requests/me">Back to my requests</Link>
-          </Button>
-        </div>
       </div>
     );
   }
@@ -238,6 +245,7 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
   const request = requestQuery.data;
   const me = meQuery.data;
   const isOwner = request.learnerId === me.id;
+  const back = backLinkFor(role, isOwner);
   const isAssignedTeacher = request.teacherId === me.id;
   const holdsSubject =
     role === "ADMIN" ||
@@ -263,6 +271,7 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+      <BackLink href={back.href}>{back.label}</BackLink>
       <div className="flex flex-col gap-1">
         <h1 className="text-3xl font-bold tracking-tight">{request.topic}</h1>
         <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
