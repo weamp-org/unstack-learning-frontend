@@ -15,32 +15,26 @@ const api = axios.create({
   timeout: 10_000,
 });
 
-let interceptorId: number | null = null;
+let tokenGetter: (() => Promise<string | null>) | null = null;
 
-export function setupAuthInterceptor(getToken: () => Promise<string | null>) {
-  if (interceptorId !== null) {
-    api.interceptors.request.eject(interceptorId);
-  }
+export function setAuthTokenGetter(getToken: () => Promise<string | null>) {
+  tokenGetter = getToken;
+}
 
-  interceptorId = api.interceptors.request.use(async (config) => {
-    try {
-      const token = await getToken();
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    } catch {
-      // getToken failed — proceed without auth header
+// Installed once for the lifetime of the tab, reading the latest getter on
+// each request. Re-installing/ejecting around auth changes left a window
+// where queries started with no interceptor and cached a 401.
+api.interceptors.request.use(async (config) => {
+  try {
+    const token = await tokenGetter?.();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
-    return config;
-  });
-}
-
-export function teardownAuthInterceptor() {
-  if (interceptorId !== null) {
-    api.interceptors.request.eject(interceptorId);
-    interceptorId = null;
+  } catch {
+    // getToken failed — proceed without auth header
   }
-}
+  return config;
+});
 
 /**
  * Turns an API failure into copy worth showing a person.
