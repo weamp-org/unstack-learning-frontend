@@ -1,4 +1,7 @@
+import { LibraryIcon } from "lucide-react";
 import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardDescription,
@@ -37,35 +40,61 @@ export async function SupportedSubjectsSection() {
   if (subjects === null || subjects.length === 0) return null;
 
   const visible = subjects.slice(0, MAX_VISIBLE_SUBJECTS);
+  const subjectLabel = subjects.length === 1 ? "subject" : "subjects";
 
   return (
     <section
       aria-labelledby="supported-subjects-heading"
       className="border-y bg-muted/50"
     >
-      <div className="mx-auto w-full max-w-5xl px-4 py-12 md:py-16">
-        <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-          Supported subjects
-        </p>
-        <h2
-          id="supported-subjects-heading"
-          className="mt-2 text-3xl font-bold tracking-tight text-balance"
-        >
-          Help in the subjects you&apos;re taking.
-        </h2>
-        <p className="mt-2 max-w-xl text-muted-foreground">
-          If it&apos;s listed here, a teacher can meet you on it. Pick one and
-          request help.
-        </p>
+      <div className="mx-auto w-full max-w-5xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="flex items-center gap-2.5 text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+              <span
+                aria-hidden="true"
+                className="h-0.5 w-5 rounded-full bg-primary/60"
+              />
+              Supported subjects
+            </p>
+            <h2
+              id="supported-subjects-heading"
+              className="mt-3 font-heading text-2xl font-semibold tracking-tight text-balance sm:text-3xl lg:text-4xl"
+            >
+              Help in the subjects you&apos;re taking.
+            </h2>
+            <p className="mt-3 max-w-xl text-muted-foreground">
+              If it&apos;s listed here, a teacher can meet you on it. Pick one
+              and request help.
+            </p>
+          </div>
 
+          {/* Always offered, not only when the strip truncates: the cards are
+              previews, so the full list needs a way in either way. */}
+          <Button
+            asChild
+            variant="outline"
+            className="shrink-0 self-start sm:self-end"
+          >
+            <Link href="/subjects">
+              <LibraryIcon aria-hidden="true" />
+              Browse all {subjects.length} {subjectLabel}
+            </Link>
+          </Button>
+        </div>
+
+        {/* Negative margins take the strip back out to the band edges, so the
+            fade masks the viewport rather than the content column. */}
         <Marquee
           pauseOnHover
-          className="mt-8 -mx-4 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
+          className="mt-10 -mx-4 sm:-mx-6 lg:-mx-8 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
         >
           {visible.map((subject) => (
             <Card key={subject.id} className="w-64 shrink-0">
-              <CardHeader>
-                <CardTitle className="text-base">{subject.name}</CardTitle>
+              <CardHeader className="gap-1.5">
+                <CardTitle className="font-heading text-base font-semibold">
+                  {subject.name}
+                </CardTitle>
                 {subject.description ? (
                   <CardDescription className="line-clamp-2">
                     {subject.description}
@@ -75,17 +104,6 @@ export async function SupportedSubjectsSection() {
             </Card>
           ))}
         </Marquee>
-
-        {subjects.length > visible.length ? (
-          <div className="mt-6">
-            <Link
-              href="/subjects"
-              className="text-sm font-medium underline underline-offset-4 hover:text-foreground"
-            >
-              Browse all {subjects.length} subjects
-            </Link>
-          </div>
-        ) : null}
       </div>
     </section>
   );

@@ -32,33 +32,44 @@ const FACTS = [
 
 export function ClosingCtaSection() {
   return (
-    <section aria-labelledby="ready-heading" className="bg-muted/50">
-      <div className="mx-auto flex w-full max-w-5xl flex-col items-center px-4 py-12 text-center md:py-16">
-        <h2
-          id="ready-heading"
-          className="text-3xl font-bold tracking-tight text-balance"
-        >
-          Ready to get unstuck?
-        </h2>
+    <section aria-labelledby="ready-heading" className="border-t">
+      <div className="mx-auto w-full max-w-5xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+        {/* A brand-tinted panel closes the page: the facts sit on it as tiles
+            and the last action stays the one filled control on the page. */}
+        <div className="rounded-3xl bg-primary/5 px-4 py-10 ring-1 ring-primary/15 sm:px-8 sm:py-14 dark:bg-primary/10">
+          <h2
+            id="ready-heading"
+            className="mx-auto max-w-xl text-center font-heading text-2xl font-semibold tracking-tight text-balance sm:text-3xl lg:text-4xl"
+          >
+            Ready to get unstuck?
+          </h2>
 
-        <ul className="mt-8 grid w-full grid-cols-1 gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
-          {FACTS.map(({ Icon, label, description }) => (
-            <li key={label}>
-              <Card className="h-full">
-                <CardHeader>
-                  <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
-                    <Icon aria-hidden="true" className="size-5 text-primary" />
-                  </span>
-                  <CardTitle className="mt-2 text-base">{label}</CardTitle>
-                  <CardDescription>{description}</CardDescription>
-                </CardHeader>
-              </Card>
-            </li>
-          ))}
-        </ul>
+          {/* Two columns on phones: four stacked tiles made the finish taller
+              than the section above it. */}
+          <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {FACTS.map(({ Icon, label, description }) => (
+              <li key={label}>
+                <Card className="h-full">
+                  <CardHeader className="gap-2">
+                    <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 sm:size-10">
+                      <Icon
+                        aria-hidden="true"
+                        className="size-4 text-primary sm:size-5"
+                      />
+                    </span>
+                    <CardTitle className="font-heading text-base font-semibold">
+                      {label}
+                    </CardTitle>
+                    <CardDescription>{description}</CardDescription>
+                  </CardHeader>
+                </Card>
+              </li>
+            ))}
+          </ul>
 
-        <div className="mt-8">
-          <GetUnstuckButton />
+          <div className="mt-8 flex justify-center">
+            <GetUnstuckButton />
+          </div>
         </div>
       </div>
     </section>
