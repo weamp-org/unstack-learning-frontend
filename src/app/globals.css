@@ -259,6 +259,16 @@
   }
 }
 
+/* The nav drawer carries its own slot so the rules above leave it alone, which
+   also means it needs its own reduced-motion escape hatch: no slide, no fade,
+   just an instant swap. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="nav-sheet-content"],
+  [data-slot="nav-sheet-overlay"] {
+    animation: none;
+  }
+}
+
 /* The subjects marquee is decorative motion: freeze it for visitors who
    ask for reduced motion rather than scrolling content past them. */
 @media (prefers-reduced-motion: reduce) {
