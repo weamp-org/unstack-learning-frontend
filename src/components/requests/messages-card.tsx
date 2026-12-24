@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MessageSquareIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,12 +67,22 @@ export function MessagesCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Messages</CardTitle>
-        <CardDescription>
-          {canPost
-            ? "Ask for more context or follow up — you'll both be notified."
-            : "Read-only view of the learner–teacher thread."}
-        </CardDescription>
+        <div className="flex items-start gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+            <MessageSquareIcon
+              aria-hidden="true"
+              className="size-4 text-primary"
+            />
+          </span>
+          <div className="min-w-0 space-y-1">
+            <CardTitle>Messages</CardTitle>
+            <CardDescription>
+              {canPost
+                ? "Ask for more context or follow up — you'll both be notified."
+                : "Read-only view of the learner–teacher thread."}
+            </CardDescription>
+          </div>
+        </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {messagesQuery.isPending ? (
@@ -93,17 +104,19 @@ export function MessagesCard({
                 <li
                   key={message.id}
                   className={cn(
-                    "flex flex-col gap-1 rounded-md border p-3",
+                    "flex min-w-0 flex-col gap-1 rounded-lg border px-3 py-2.5",
                     isMine ? "border-primary/25 bg-primary/10" : "bg-muted/40",
                   )}
                 >
-                  <p className="flex flex-wrap items-baseline gap-2 text-xs text-muted-foreground">
+                  <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                     <span className="font-medium text-foreground">
                       {isMine ? "You" : message.author.name}
                     </span>
                     <span>{formatDateTime(message.createdAt)}</span>
                   </p>
-                  <p className="whitespace-pre-wrap text-sm">{message.body}</p>
+                  <p className="text-sm break-words whitespace-pre-wrap">
+                    {message.body}
+                  </p>
                 </li>
               );
             })}
@@ -111,7 +124,13 @@ export function MessagesCard({
         )}
 
         {canPost ? (
-          <form onSubmit={submit} className="flex flex-col gap-2">
+          <form
+            onSubmit={submit}
+            className={cn(
+              "flex flex-col gap-2",
+              messages.length > 0 && "border-t pt-4",
+            )}
+          >
             <Textarea
               value={body}
               onChange={(event) => setBody(event.target.value)}
@@ -122,7 +141,7 @@ export function MessagesCard({
               disabled={sendMutation.isPending}
             />
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {body.length}/{MAX_MESSAGE_LENGTH}
               </span>
               <Button type="submit" disabled={!canSend}>

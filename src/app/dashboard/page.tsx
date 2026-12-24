@@ -5,15 +5,23 @@ import {
   ArrowRightIcon,
   CalendarCheckIcon,
   CircleAlertIcon,
+  CircleHelpIcon,
   ClipboardListIcon,
+  ClockIcon,
   GraduationCapIcon,
   HandHelpingIcon,
   InboxIcon,
   UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
-
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
+import { LoadingState } from "@/components/loading-state";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
+import { RequestStatusBadge } from "@/components/requests/status-badge";
 import { RequireRoles } from "@/components/require-roles";
+import { Section } from "@/components/section";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -31,7 +39,17 @@ import {
   listRequestQueue,
 } from "@/lib/requests";
 import { getMyTeachingSubjects } from "@/lib/subjects";
-import { fetchCurrentUser } from "@/lib/users";
+import { fetchCurrentUser, type UserRole } from "@/lib/users";
+
+/** One line under the greeting, so each role knows what this page is for. */
+const ROLE_DESCRIPTION: Record<UserRole, string> = {
+  STUDENT:
+    "Your next session, what's still waiting on a teacher, and what you've asked recently.",
+  TEACHER:
+    "Requests waiting in your queue, your next session, and the subjects you teach.",
+  ADMIN:
+    "How many learners are waiting right now, and the shortcuts into the full admin views.",
+};
 
 /**
  * The signed-in home.
@@ -62,20 +80,32 @@ function Dashboard() {
   const firstName = me?.name?.trim().split(/\s+/)[0];
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
-      <div>
-        <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-          Dashboard
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-balance">
-          Welcome back{firstName ? `, ${firstName}` : ""}.
-        </h1>
-      </div>
+    <PageShell>
+      <PageHeader
+        eyebrow="Dashboard"
+        title={`Welcome back${firstName ? `, ${firstName}` : ""}.`}
+        description={me ? ROLE_DESCRIPTION[me.role] : undefined}
+      />
 
-      {me?.role === "STUDENT" ? <StudentHome /> : null}
-      {me?.role === "TEACHER" ? <TeacherHome teacherId={me.id} /> : null}
-      {me?.role === "ADMIN" ? <AdminHome /> : null}
-    </div>
+      {meQuery.isPending ? (
+        <LoadingState label="Loading your dashboard…" />
+      ) : meQuery.isError ? (
+        <ErrorState
+          description="Couldn't load your account."
+          action={
+            <Button variant="outline" onClick={() => meQuery.refetch()}>
+              Try again
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          {me?.role === "STUDENT" ? <StudentHome /> : null}
+          {me?.role === "TEACHER" ? <TeacherHome teacherId={me.id} /> : null}
+          {me?.role === "ADMIN" ? <AdminHome /> : null}
+        </>
+      )}
+    </PageShell>
   );
 }
 
@@ -87,12 +117,16 @@ function StudentHome() {
   });
 
   if (requestsQuery.isPending)
-    return <LoadingLine label="Loading your requests…" />;
+    return <LoadingState label="Loading your requests…" />;
   if (requestsQuery.isError) {
     return (
-      <ErrorCard
-        message="Couldn't load your requests."
-        onRetry={() => requestsQuery.refetch()}
+      <ErrorState
+        description="Couldn't load your requests."
+        action={
+          <Button variant="outline" onClick={() => requestsQuery.refetch()}>
+            Try again
+          </Button>
+        }
       />
     );
   }
@@ -114,82 +148,52 @@ function StudentHome() {
       {nextSession ? (
         <NextSessionCard request={nextSession} />
       ) : open.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <HandHelpingIcon
-                aria-hidden="true"
-                className="size-4 text-primary"
-              />
-              Waiting on a teacher
-            </CardTitle>
-            <CardDescription>
-              {open.length === 1
-                ? "Your request is open and teachers have been notified."
-                : `${open.length} requests are open and teachers have been notified.`}{" "}
-              It stays open until a teacher accepts it or you close it.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            {open.slice(0, 2).map((item) => (
-              <Link
-                key={item.id}
-                href={`/requests/${item.id}`}
-                className="text-sm font-medium hover:underline"
-              >
-                {item.topic}
-                <span className="font-normal text-muted-foreground">
-                  {" "}
-                  · {item.subject.name}
-                </span>
-              </Link>
-            ))}
-          </CardContent>
-        </Card>
+        <WaitingOnTeacherCard requests={open} />
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Nothing in progress</CardTitle>
-            <CardDescription>
-              When something isn&apos;t clicking, ask. A teacher will review it
-              and meet you live to work through it.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+        <EmptyState
+          icon={CircleHelpIcon}
+          title="Nothing in progress"
+          description="When something isn't clicking, ask. A teacher will review it and meet you live to work through it."
+          action={
             <Button asChild>
               <Link href="/requests/new">Get unstuck</Link>
             </Button>
-          </CardContent>
-        </Card>
+          }
+        />
       )}
 
       {recent.length > 0 ? (
-        <section
-          aria-labelledby="recent-requests"
-          className="flex flex-col gap-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="recent-requests" className="text-lg font-semibold">
-              Your requests
-            </h2>
+        <Section
+          title="Your requests"
+          actions={
             <Link
               href="/requests/me"
-              className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+              className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               View all
               <ArrowRightIcon aria-hidden="true" className="size-3.5" />
             </Link>
-          </div>
-          <ul className="flex flex-col gap-2">
+          }
+        >
+          <ul className="flex flex-col gap-3">
             {recent.map((item) => (
               <li key={item.id}>
-                <Link href={`/requests/${item.id}`}>
-                  <Card size="sm">
+                <Link
+                  href={`/requests/${item.id}`}
+                  className="block rounded-xl outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <Card className="h-full transition-colors hover:bg-muted/40">
                     <CardHeader>
-                      <CardTitle className="text-sm">{item.topic}</CardTitle>
+                      <div className="flex items-start justify-between gap-2">
+                        <CardTitle className="min-w-0 break-words">
+                          {item.topic}
+                        </CardTitle>
+                        <span className="shrink-0">
+                          <RequestStatusBadge status={item.status} />
+                        </span>
+                      </div>
                       <CardDescription>
-                        {item.subject.name} · {formatDate(item.createdAt)} ·{" "}
-                        {statusLabel(item.status)}
+                        {item.subject.name} · {formatDate(item.createdAt)}
                       </CardDescription>
                     </CardHeader>
                   </Card>
@@ -197,9 +201,54 @@ function StudentHome() {
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       ) : null}
     </>
+  );
+}
+
+function WaitingOnTeacherCard({ requests }: { requests: HelpRequest[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-start gap-3">
+          <IconBadge Icon={HandHelpingIcon} />
+          <div className="min-w-0 space-y-1">
+            <CardTitle>Waiting on a teacher</CardTitle>
+            <CardDescription>
+              {requests.length === 1
+                ? "Your request is open and teachers have been notified."
+                : `${requests.length} requests are open and teachers have been notified.`}{" "}
+              It stays open until a teacher accepts it or you close it.
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <ul className="flex flex-col gap-2">
+          {requests.slice(0, 2).map((item) => (
+            <li key={item.id}>
+              <Link
+                href={`/requests/${item.id}`}
+                className="group flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <span className="min-w-0 break-words font-medium">
+                  {item.topic}
+                  <span className="font-normal text-muted-foreground">
+                    {" "}
+                    · {item.subject.name}
+                  </span>
+                </span>
+                <ArrowRightIcon
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -230,7 +279,7 @@ function TeacherHome({ teacherId }: { teacherId: string }) {
     subjectsQuery.isPending ||
     availabilityQuery.isPending;
 
-  if (loading) return <LoadingLine label="Loading your dashboard…" />;
+  if (loading) return <LoadingState label="Loading your dashboard…" />;
 
   const queue = queueQuery.data ?? [];
   const subjects = subjectsQuery.data ?? [];
@@ -248,29 +297,31 @@ function TeacherHome({ teacherId }: { teacherId: string }) {
         gets no requests at all and no explanation of why.
       */}
       {subjects.length === 0 ? (
-        <Card className="border-primary">
+        <Card className="border border-primary/30">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <CircleAlertIcon
-                aria-hidden="true"
-                className="size-4 text-primary"
-              />
-              Pick your subjects first
-            </CardTitle>
-            <CardDescription>
-              Requests are only sent to teachers who teach that subject. Until
-              you choose yours, nothing will reach you.
-            </CardDescription>
+            <div className="flex items-start gap-3">
+              <IconBadge Icon={CircleAlertIcon} />
+              <div className="min-w-0 space-y-1">
+                <CardTitle>Pick your subjects first</CardTitle>
+                <CardDescription>
+                  Requests are only sent to teachers who teach that subject.
+                  Until you choose yours, nothing will reach you.
+                </CardDescription>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <Button asChild>
+            <Button asChild className="w-full sm:w-auto">
               <Link href="/teacher/subjects">Choose subjects</Link>
             </Button>
           </CardContent>
         </Card>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <section
+        aria-label="Your teaching at a glance"
+        className="grid gap-4 sm:grid-cols-2"
+      >
         <StatCard
           Icon={ClipboardListIcon}
           label="In your queue"
@@ -291,23 +342,26 @@ function TeacherHome({ teacherId }: { teacherId: string }) {
           href={upcoming ? `/requests/${upcoming.id}` : "/teacher/requests"}
           action={upcoming ? "Open session" : "Find a request"}
         />
-      </div>
+      </section>
 
       {upcoming ? <NextSessionCard request={upcoming} /> : null}
 
       {subjects.length > 0 && availability.length === 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">
-              Set when you&apos;re available
-            </CardTitle>
-            <CardDescription>
-              Availability decides who gets notified first. Without windows,
-              you&apos;re notified for every request in your subjects.
-            </CardDescription>
+            <div className="flex items-start gap-3">
+              <IconBadge Icon={ClockIcon} />
+              <div className="min-w-0 space-y-1">
+                <CardTitle>Set when you&apos;re available</CardTitle>
+                <CardDescription>
+                  Availability decides who gets notified first. Without windows,
+                  you&apos;re notified for every request in your subjects.
+                </CardDescription>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" asChild>
+            <Button variant="outline" asChild className="w-full sm:w-auto">
               <Link href="/teacher/availability">Add availability</Link>
             </Button>
           </CardContent>
@@ -324,12 +378,17 @@ function AdminHome() {
     retry: false,
   });
 
-  if (statsQuery.isPending) return <LoadingLine label="Loading stats…" />;
+  if (statsQuery.isPending)
+    return <LoadingState label="Loading stats…" rows={4} />;
   if (statsQuery.isError) {
     return (
-      <ErrorCard
-        message="Couldn't load stats."
-        onRetry={() => statsQuery.refetch()}
+      <ErrorState
+        description="Couldn't load stats."
+        action={
+          <Button variant="outline" onClick={() => statsQuery.refetch()}>
+            Try again
+          </Button>
+        }
       />
     );
   }
@@ -338,7 +397,10 @@ function AdminHome() {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section
+        aria-label="Platform totals"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
         <StatCard
           Icon={InboxIcon}
           label="Open requests"
@@ -371,19 +433,21 @@ function AdminHome() {
           href="/admin/overview"
           action="See overview"
         />
-      </div>
+      </section>
 
-      <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline">
-          <Link href="/admin/overview">Full overview</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/admin/subjects">Manage subjects</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/admin/users">Manage users</Link>
-        </Button>
-      </div>
+      <Section title="Admin tools">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <Button asChild variant="outline" className="w-full sm:w-auto">
+            <Link href="/admin/overview">Full overview</Link>
+          </Button>
+          <Button asChild variant="outline" className="w-full sm:w-auto">
+            <Link href="/admin/subjects">Manage subjects</Link>
+          </Button>
+          <Button asChild variant="outline" className="w-full sm:w-auto">
+            <Link href="/admin/users">Manage users</Link>
+          </Button>
+        </div>
+      </Section>
     </>
   );
 }
@@ -392,15 +456,23 @@ function NextSessionCard({ request }: { request: HelpRequest }) {
   const session = request.session;
 
   return (
-    <Card className="border-primary">
+    <Card className="border border-primary/30">
       <CardHeader>
-        <CardTitle className="text-base">Your next session</CardTitle>
-        <CardDescription>
-          {request.topic} · {request.subject.name}
-          {request.teacher?.name ? ` with ${request.teacher.name}` : ""}
-        </CardDescription>
+        <div className="flex items-start gap-3">
+          <IconBadge Icon={CalendarCheckIcon} />
+          <div className="min-w-0 space-y-1">
+            <CardDescription className="text-xs font-medium tracking-wide uppercase">
+              Your next session
+            </CardDescription>
+            <CardTitle className="break-words">{request.topic}</CardTitle>
+            <CardDescription>
+              {request.subject.name}
+              {request.teacher?.name ? ` with ${request.teacher.name}` : ""}
+            </CardDescription>
+          </div>
+        </div>
       </CardHeader>
-      <CardContent className="flex flex-wrap items-center gap-3">
+      <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {session?.scheduledAt ? (
           <p className="text-sm font-medium">
             {formatRelativeDateTime(session.scheduledAt)}
@@ -411,20 +483,22 @@ function NextSessionCard({ request }: { request: HelpRequest }) {
             when they do.
           </p>
         )}
-        {session?.sessionUrl ? (
-          <Button asChild>
-            <a
-              href={session.sessionUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Join session
-            </a>
+        <div className="flex flex-col gap-2 sm:shrink-0 sm:flex-row">
+          {session?.sessionUrl ? (
+            <Button asChild className="w-full sm:w-auto">
+              <a
+                href={session.sessionUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Join session
+              </a>
+            </Button>
+          ) : null}
+          <Button variant="outline" asChild className="w-full sm:w-auto">
+            <Link href={`/requests/${request.id}`}>View request</Link>
           </Button>
-        ) : null}
-        <Button variant="outline" asChild>
-          <Link href={`/requests/${request.id}`}>View request</Link>
-        </Button>
+        </div>
       </CardContent>
     </Card>
   );
@@ -448,17 +522,17 @@ function StatCard({
   return (
     <Card className="h-full">
       <CardHeader>
-        <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10">
-          <Icon aria-hidden className="size-4 text-primary" />
-        </span>
+        <IconBadge Icon={Icon} />
         <p className="mt-1 text-sm text-muted-foreground">{label}</p>
-        <p className="text-3xl font-bold tracking-tight">{value}</p>
+        <p className="font-heading text-3xl font-semibold tracking-tight tabular-nums">
+          {value}
+        </p>
         <CardDescription>{hint}</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="mt-auto">
         <Link
           href={href}
-          className="flex items-center gap-1 text-sm font-medium hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
         >
           {action}
           <ArrowRightIcon aria-hidden="true" className="size-3.5" />
@@ -468,39 +542,15 @@ function StatCard({
   );
 }
 
-function LoadingLine({ label }: { label: string }) {
-  return <p className="text-sm text-muted-foreground">{label}</p>;
-}
-
-function ErrorCard({
-  message,
-  onRetry,
+/** The one icon treatment on this page, so the cards read as a set. */
+function IconBadge({
+  Icon,
 }: {
-  message: string;
-  onRetry: () => void;
+  Icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Something went wrong</CardTitle>
-        <CardDescription>{message}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Button variant="outline" onClick={onRetry}>
-          Try again
-        </Button>
-      </CardContent>
-    </Card>
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+      <Icon aria-hidden className="size-4 text-primary" />
+    </span>
   );
-}
-
-function statusLabel(status: HelpRequest["status"]): string {
-  switch (status) {
-    case "OPEN":
-      return "Awaiting review";
-    case "ACCEPTED":
-      return "Accepted";
-    case "CLOSED":
-      return "Closed";
-  }
 }

@@ -3,14 +3,18 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { XIcon } from "lucide-react";
+import { CalendarClockIcon, ExternalLinkIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { BackLink } from "@/components/back-link";
+import { ErrorState } from "@/components/error-state";
+import { LoadingState } from "@/components/loading-state";
 import { MediaGallery } from "@/components/media/media-gallery";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
 import { MessagesCard } from "@/components/requests/messages-card";
 import { RequestStatusBadge } from "@/components/requests/status-badge";
 import { RequireRoles } from "@/components/require-roles";
@@ -223,22 +227,35 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
 
   if (requestQuery.isPending || meQuery.isPending) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+      <PageShell>
         <BackLink href="/dashboard">Back to dashboard</BackLink>
-        <p className="text-sm text-muted-foreground">Loading request…</p>
-      </div>
+        <PageHeader eyebrow="Request" title="Loading request…" />
+        <LoadingState label="Loading request…" rows={4} />
+      </PageShell>
     );
   }
 
   if (requestQuery.isError || meQuery.isError) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+      <PageShell>
         <BackLink href={errorBack.href}>{errorBack.label}</BackLink>
-        <p className="text-sm text-muted-foreground">
-          Couldn&apos;t load this request. It may not exist or belong to someone
-          else.
-        </p>
-      </div>
+        <PageHeader eyebrow="Request" title="Request unavailable" />
+        <ErrorState
+          title="Couldn't load this request"
+          description="It may not exist or belong to someone else."
+          action={
+            <Button
+              variant="outline"
+              onClick={() => {
+                requestQuery.refetch();
+                meQuery.refetch();
+              }}
+            >
+              Try again
+            </Button>
+          }
+        />
+      </PageShell>
     );
   }
 
@@ -270,207 +287,252 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
   const canPostMessages = isOwner || isAssignedTeacher;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+    <PageShell>
       <BackLink href={back.href}>{back.label}</BackLink>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight">{request.topic}</h1>
-        <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
-          <span>
+
+      <PageHeader
+        eyebrow={
+          <>
             {request.subject.name}
-            {request.level ? ` · ${request.level}` : ""} ·{" "}
-            {formatDate(request.createdAt)}
-          </span>
-          <RequestStatusBadge status={request.status} />
-        </p>
-      </div>
+            {request.level ? ` · ${request.level}` : ""}
+          </>
+        }
+        title={request.topic}
+        description={
+          <>
+            Asked {formatDate(request.createdAt)}
+            {(isAssignedTeacher || role === "ADMIN") && request.learner?.name
+              ? ` by ${request.learner.name}`
+              : ""}
+            {request.status === "ACCEPTED" && request.teacher?.name
+              ? ` · Accepted by ${request.teacher.name}`
+              : ""}
+          </>
+        }
+        actions={<RequestStatusBadge status={request.status} />}
+      />
 
-      {request.details ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Details</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="whitespace-pre-wrap text-sm">{request.details}</p>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {request.media && request.media.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Photos and voice notes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <MediaGallery media={request.media} />
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {request.links.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Links</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            {request.links.map((link) => (
-              <a
-                key={link.id}
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="break-all text-sm font-medium underline underline-offset-4"
-              >
-                {link.url}
-              </a>
-            ))}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {request.status === "OPEN"
-              ? "Awaiting review"
-              : request.status === "ACCEPTED"
-                ? "Accepted"
-                : "Closed"}
-          </CardTitle>
-          <CardDescription>
-            {request.status === "OPEN"
-              ? "Teachers review new requests from the queue. Check back soon."
-              : request.status === "ACCEPTED"
-                ? `Accepted by ${request.teacher?.name ?? "a teacher"}.`
-                : "This request is closed."}
-          </CardDescription>
-        </CardHeader>
-        {request.status === "ACCEPTED" && request.teacher?.bio ? (
-          <CardContent>
-            <div className="flex items-start gap-3 rounded-md border bg-muted/40 p-3">
-              <UserAvatar
-                name={request.teacher.name}
-                imageUrl={request.teacher.imageUrl}
-                className="size-14 text-lg"
-              />
-              <div>
-                <p className="text-sm font-medium">
-                  About {request.teacher.name}
+      {/*
+        Two columns from `lg` up: what was asked on the left, the state of the
+        request and everything you can do about it on the right, pinned so the
+        actions stay in reach while you read. Below `lg` it is one column in
+        the order it always had: request, status and actions, conversation.
+      */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
+          {request.details ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Details</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">
+                  {request.details}
                 </p>
-                <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">
-                  {request.teacher.bio}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        ) : null}
-        {(isAssignedTeacher || role === "ADMIN") && request.learner?.school ? (
-          <CardContent>
-            <div className="rounded-md border bg-muted/40 p-3">
-              <p className="text-sm font-medium">
-                About {request.learner.name}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {request.learner.school}
-              </p>
-            </div>
-          </CardContent>
-        ) : null}
-        {request.status === "ACCEPTED" &&
-        (request.session?.sessionUrl || request.session?.scheduledAt) ? (
-          <CardContent className="flex flex-col gap-2">
-            {request.session.sessionUrl ? (
-              <Button asChild>
-                <a
-                  href={request.session.sessionUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Join the session
-                </a>
-              </Button>
-            ) : null}
-            {request.session.scheduledAt ? (
-              <p className="text-sm text-muted-foreground">
-                Scheduled for {formatDateTime(request.session.scheduledAt)}
-              </p>
-            ) : null}
-          </CardContent>
-        ) : null}
-        {(canAct || canClose || canEditSession || canEdit) && (
-          <CardContent className="flex flex-wrap gap-2">
-            {canAct ? (
-              <>
-                <Button onClick={() => setAcceptOpen(true)}>Accept</Button>
-                <Button variant="outline" onClick={() => setDeclineOpen(true)}>
-                  Decline
-                </Button>
-              </>
-            ) : null}
-            {canEdit ? (
-              <Button variant="outline" onClick={() => setEditOpen(true)}>
-                Edit request
-              </Button>
-            ) : null}
-            {canEditSession ? (
-              <Button
-                variant="outline"
-                onClick={() => setEditSessionOpen(true)}
-              >
-                Edit session
-              </Button>
-            ) : null}
-            {canClose ? (
-              <Button variant="outline" onClick={() => setCloseOpen(true)}>
-                Close request
-              </Button>
-            ) : null}
-          </CardContent>
-        )}
-      </Card>
-
-      {canViewMessages ? (
-        <MessagesCard
-          requestId={request.id}
-          meId={me.id}
-          canPost={canPostMessages}
-        />
-      ) : null}
-
-      {request.feedback ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Feedback</CardTitle>
-            <CardDescription>
-              Rated {request.feedback.rating}/5
-              {request.feedback.comment
-                ? ` — “${request.feedback.comment}”`
-                : ""}
-            </CardDescription>
-          </CardHeader>
-          {canGiveFeedback ? (
-            <CardContent>
-              <Button variant="outline" onClick={() => setFeedbackOpen(true)}>
-                Update feedback
-              </Button>
-            </CardContent>
+              </CardContent>
+            </Card>
           ) : null}
-        </Card>
-      ) : canGiveFeedback ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>After your session</CardTitle>
-            <CardDescription>
-              Share how it went — a rating from 1 to 5 plus an optional note. It
-              helps teachers improve.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="outline" onClick={() => setFeedbackOpen(true)}>
-              Give feedback
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
+
+          {request.media && request.media.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Photos and voice notes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <MediaGallery media={request.media} />
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {request.links.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Links</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2">
+                {request.links.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-start gap-2 rounded-sm text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <ExternalLinkIcon
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                    />
+                    <span className="min-w-0 break-all">{link.url}</span>
+                  </a>
+                ))}
+              </CardContent>
+            </Card>
+          ) : null}
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                {request.status === "OPEN"
+                  ? "Awaiting review"
+                  : request.status === "ACCEPTED"
+                    ? "Accepted"
+                    : "Closed"}
+              </CardTitle>
+              <CardDescription>
+                {request.status === "OPEN"
+                  ? "Teachers review new requests from the queue. Check back soon."
+                  : request.status === "ACCEPTED"
+                    ? `Accepted by ${request.teacher?.name ?? "a teacher"}.`
+                    : "This request is closed."}
+              </CardDescription>
+            </CardHeader>
+            {request.status === "ACCEPTED" && request.teacher?.bio ? (
+              <CardContent>
+                <div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-3">
+                  <UserAvatar
+                    name={request.teacher.name}
+                    imageUrl={request.teacher.imageUrl}
+                    className="size-14 text-lg"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">
+                      About {request.teacher.name}
+                    </p>
+                    <p className="mt-1 text-sm break-words whitespace-pre-line text-muted-foreground">
+                      {request.teacher.bio}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            ) : null}
+            {(isAssignedTeacher || role === "ADMIN") &&
+            request.learner?.school ? (
+              <CardContent>
+                <div className="rounded-lg border bg-muted/40 p-3">
+                  <p className="text-sm font-medium">
+                    About {request.learner.name}
+                  </p>
+                  <p className="mt-1 text-sm break-words text-muted-foreground">
+                    {request.learner.school}
+                  </p>
+                </div>
+              </CardContent>
+            ) : null}
+            {request.status === "ACCEPTED" &&
+            (request.session?.sessionUrl || request.session?.scheduledAt) ? (
+              <CardContent className="flex flex-col gap-3">
+                {request.session.sessionUrl ? (
+                  <Button asChild className="w-full">
+                    <a
+                      href={request.session.sessionUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Join the session
+                    </a>
+                  </Button>
+                ) : null}
+                {request.session.scheduledAt ? (
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <CalendarClockIcon
+                      aria-hidden="true"
+                      className="size-4 shrink-0"
+                    />
+                    Scheduled for {formatDateTime(request.session.scheduledAt)}
+                  </p>
+                ) : null}
+              </CardContent>
+            ) : null}
+            {(canAct || canClose || canEditSession || canEdit) && (
+              <CardContent className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:flex-col">
+                {canAct ? (
+                  <>
+                    <Button onClick={() => setAcceptOpen(true)}>Accept</Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => setDeclineOpen(true)}
+                    >
+                      Decline
+                    </Button>
+                  </>
+                ) : null}
+                {canEdit ? (
+                  <Button variant="outline" onClick={() => setEditOpen(true)}>
+                    Edit request
+                  </Button>
+                ) : null}
+                {canEditSession ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => setEditSessionOpen(true)}
+                  >
+                    Edit session
+                  </Button>
+                ) : null}
+                {canClose ? (
+                  <Button
+                    variant="destructive"
+                    onClick={() => setCloseOpen(true)}
+                  >
+                    Close request
+                  </Button>
+                ) : null}
+              </CardContent>
+            )}
+          </Card>
+        </aside>
+
+        <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-2">
+          {canViewMessages ? (
+            <MessagesCard
+              requestId={request.id}
+              meId={me.id}
+              canPost={canPostMessages}
+            />
+          ) : null}
+
+          {request.feedback ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Feedback</CardTitle>
+                <CardDescription>
+                  Rated {request.feedback.rating}/5
+                  {request.feedback.comment
+                    ? ` — “${request.feedback.comment}”`
+                    : ""}
+                </CardDescription>
+              </CardHeader>
+              {canGiveFeedback ? (
+                <CardContent>
+                  <Button
+                    variant="outline"
+                    onClick={() => setFeedbackOpen(true)}
+                  >
+                    Update feedback
+                  </Button>
+                </CardContent>
+              ) : null}
+            </Card>
+          ) : canGiveFeedback ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>After your session</CardTitle>
+                <CardDescription>
+                  Share how it went — a rating from 1 to 5 plus an optional
+                  note. It helps teachers improve.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button variant="outline" onClick={() => setFeedbackOpen(true)}>
+                  Give feedback
+                </Button>
+              </CardContent>
+            </Card>
+          ) : null}
+        </div>
+      </div>
 
       <Dialog open={acceptOpen} onOpenChange={setAcceptOpen}>
         <DialogContent>
@@ -613,7 +675,7 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
           />
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   );
 }
 
