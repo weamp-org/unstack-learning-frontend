@@ -93,7 +93,9 @@
   --warning-foreground: oklch(0.24 0.05 70);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Focus ring follows the brand hue rather than neutral grey, so keyboard
+     focus is visible against both surfaces instead of fading into them. */
+  --ring: oklch(0.55 0.19 264);
   --chart-1: oklch(0.809 0.105 251.813);
   --chart-2: oklch(0.623 0.214 259.815);
   --chart-3: oklch(0.546 0.245 262.881);
@@ -134,7 +136,7 @@
   --warning-foreground: oklch(0.22 0.05 80);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.72 0.15 264);
   --chart-1: oklch(0.809 0.105 251.813);
   --chart-2: oklch(0.623 0.214 259.815);
   --chart-3: oklch(0.546 0.245 262.881);
@@ -166,14 +168,94 @@
     scroll-behavior: smooth;
   }
 
+  /* Headings use the display face everywhere by default. `:where` keeps the
+     specificity at zero, so any `font-*` utility still wins. */
+  :where(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-heading);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
     }
   }
-  button:not(:disabled),
-  [role="button"]:not(:disabled) {
-    cursor: pointer;
+}
+
+/* Touch ergonomics: on coarse pointers the compact control heights the
+   primitives ship with (28–36px) are below the 44px people aim for. Sizes
+   stay compact on desktop; only touch devices get the floor. */
+@layer components {
+  @media (pointer: coarse) {
+    /* Matched on `data-size`, not `data-slot="button"`: a Button rendered
+       through `asChild` (menu triggers, links) takes the child's own slot
+       name, but keeps the size attribute. */
+    [data-size]:not([data-size="xs"]):not([data-size="icon-xs"]),
+    [data-slot="input"],
+    [data-slot="select-trigger"],
+    [data-slot="toggle"],
+    [data-slot="toggle-group-item"] {
+      min-height: 2.75rem;
+    }
+
+    [data-size^="icon"]:not([data-size="icon-xs"]) {
+      min-width: 2.75rem;
+    }
+  }
+}
+
+/* Dialogs: long forms (session, feedback, request) overflowed short viewports
+   because the panel had no height ceiling and no way to scroll inside it.
+   On phones the panel becomes a bottom sheet so the thumb reaches the fields
+   and the keyboard does not push the actions off screen.
+   Deliberately unlayered so it wins over the `translate` and entry animations
+   the primitive sets as utilities. */
+[data-slot="dialog-content"] {
+  max-height: min(85dvh, calc(100dvh - 2rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 639px) {
+  [data-slot="dialog-content"] {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    translate: none;
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 1.5rem);
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    animation: sheet-in 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  [data-slot="dialog-content"][data-state="closed"] {
+    animation: sheet-out 160ms ease-in;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    translate: 0 100%;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes sheet-out {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="dialog-content"] {
+    animation: none;
   }
 }
 

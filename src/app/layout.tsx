@@ -2,13 +2,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
-import {
-  Geist,
-  Geist_Mono,
-  Instrument_Serif,
-  Inter,
-  Manrope,
-} from "next/font/google";
+import { Geist_Mono, Instrument_Serif, Inter, Manrope } from "next/font/google";
 
 import { PwaBootstrap } from "@/components/pwa-bootstrap";
 import { QueryProvider } from "@/components/query-provider";
@@ -33,11 +27,6 @@ const fontWeamp = Instrument_Serif({
   subsets: ["latin"],
   weight: ["400"],
   variable: "--font-weamp",
-});
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
 });
 
 const geistMono = Geist_Mono({
@@ -103,7 +92,6 @@ export default function RootLayout({
       className={cn(
         "h-full",
         "antialiased",
-        geistSans.variable,
         geistMono.variable,
         "font-sans",
         inter.variable,
