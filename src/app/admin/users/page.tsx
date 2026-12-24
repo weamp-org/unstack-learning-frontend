@@ -1,10 +1,16 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AdminOnly } from "@/components/admin-only";
 import { BackLink } from "@/components/back-link";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
+import { LoadingState } from "@/components/loading-state";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { UserAvatar } from "@/components/user-avatar";
 import { errorToast } from "@/lib/toast";
 import {
   fetchCurrentUser,
@@ -73,12 +80,16 @@ function UsersManager() {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+    <PageShell>
       <BackLink href="/admin/overview">Back to overview</BackLink>
-      <h1 className="text-3xl font-bold tracking-tight">Manage users</h1>
+      <PageHeader
+        eyebrow="Admin"
+        title="Manage users"
+        description="Search people and update their roles."
+      />
 
       <form
-        className="flex gap-2"
+        className="flex flex-col gap-2 sm:flex-row sm:items-center"
         onSubmit={(event) => {
           event.preventDefault();
           setQ(draftQ.trim());
@@ -89,13 +100,14 @@ function UsersManager() {
           onChange={(event) => setDraftQ(event.target.value)}
           placeholder="Search by name or email"
           aria-label="Search users"
+          className="min-w-0 flex-1"
         />
-        <Button type="submit" variant="outline">
+        <Button type="submit" variant="outline" className="shrink-0">
           Search
         </Button>
       </form>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {(
           [{ value: "", label: "All roles" }] as {
             value: "" | UserRole;
@@ -113,6 +125,7 @@ function UsersManager() {
               key={option.value || "all"}
               variant={role === option.value ? "default" : "outline"}
               size="sm"
+              aria-pressed={role === option.value}
               onClick={() => setRole(option.value)}
             >
               {option.label}
@@ -121,18 +134,36 @@ function UsersManager() {
       </div>
 
       {usersQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading users…</p>
+        <LoadingState label="Loading users…" rows={3} />
       ) : usersQuery.isError ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            Couldn&apos;t load users.
-          </p>
-          <Button variant="outline" onClick={() => usersQuery.refetch()}>
-            Try again
-          </Button>
-        </div>
+        <ErrorState
+          title="Couldn't load users"
+          description="Check your connection and try again."
+          action={
+            <Button variant="outline" onClick={() => usersQuery.refetch()}>
+              Try again
+            </Button>
+          }
+        />
       ) : usersQuery.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No users found.</p>
+        <EmptyState
+          icon={UsersIcon}
+          title="No users found"
+          description="Try a different search or role filter."
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setDraftQ("");
+                setQ("");
+                setRole("");
+              }}
+            >
+              Clear search and filters
+            </Button>
+          }
+        />
       ) : (
         <ul className="flex flex-col gap-3">
           {usersQuery.data.map((user) => (
@@ -148,7 +179,7 @@ function UsersManager() {
           ))}
         </ul>
       )}
-    </div>
+    </PageShell>
   );
 }
 
@@ -166,28 +197,43 @@ function UserRow({
   return (
     <li>
       <Card>
-        <CardHeader>
-          <CardTitle>
-            {user.name}
-            {isSelf ? " (you)" : null}
-          </CardTitle>
-          <CardDescription>{user.email}</CardDescription>
+        <CardHeader className="flex flex-row items-center gap-3">
+          <UserAvatar name={user.name} className="size-10 text-sm" />
+          <div className="min-w-0 space-y-0.5">
+            <CardTitle className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="break-words">{user.name}</span>
+              {isSelf ? (
+                <span className="inline-flex shrink-0 items-center rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                  You
+                </span>
+              ) : null}
+            </CardTitle>
+            <CardDescription className="break-all">
+              {user.email}
+            </CardDescription>
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Role</span>
+          <div className="flex flex-col gap-1.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <label
+              htmlFor={`user-role-${user.id}`}
+              className="text-muted-foreground"
+            >
+              Role
+            </label>
             <Select
               value={user.role}
               disabled={disabled || isSelf}
               onValueChange={(value) => onRoleChange(value as UserRole)}
             >
               <SelectTrigger
+                id={`user-role-${user.id}`}
                 size="sm"
                 aria-label="Role"
                 title={
                   isSelf ? "You cannot change your own role" : "Change role"
                 }
-                className="w-32"
+                className="w-full sm:w-36"
               >
                 <SelectValue />
               </SelectTrigger>

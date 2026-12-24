@@ -1,9 +1,15 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpenIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BackLink } from "@/components/back-link";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
+import { LoadingState } from "@/components/loading-state";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
 import { RequireRoles } from "@/components/require-roles";
 import { Button } from "@/components/ui/button";
 import {
@@ -75,32 +81,33 @@ function TeachingSubjectsForm() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+    <PageShell width="narrow">
       <BackLink href="/dashboard">Back to dashboard</BackLink>
-      <h1 className="text-3xl font-bold tracking-tight">Your subjects</h1>
-      <p className="text-muted-foreground">
-        Choose the subjects you can help learners with.
-      </p>
+      <PageHeader
+        eyebrow="Teaching"
+        title="Your subjects"
+        description="Choose the subjects you can help learners with."
+      />
 
       {allQuery.isPending || mineQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading subjects…</p>
+        <LoadingState label="Loading subjects…" />
       ) : allQuery.isError || mineQuery.isError ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            Couldn&apos;t load subjects.
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              allQuery.refetch();
-              mineQuery.refetch();
-            }}
-          >
-            Try again
-          </Button>
-        </div>
+        <ErrorState
+          description="Couldn't load subjects."
+          action={
+            <Button
+              variant="outline"
+              onClick={() => {
+                allQuery.refetch();
+                mineQuery.refetch();
+              }}
+            >
+              Try again
+            </Button>
+          }
+        />
       ) : (allQuery.data ?? []).length === 0 ? (
-        <p className="text-sm text-muted-foreground">No subjects yet.</p>
+        <EmptyState icon={BookOpenIcon} title="No subjects yet" />
       ) : (
         <form
           className="flex flex-col gap-3"
@@ -112,19 +119,21 @@ function TeachingSubjectsForm() {
           <ul className="flex flex-col gap-3">
             {(allQuery.data ?? []).map((subject) => (
               <li key={subject.id}>
-                <Card>
+                <Card className="transition-colors hover:bg-muted/40">
                   <CardHeader>
-                    <CardTitle>
+                    <CardTitle className="min-w-0 break-words">
                       <label
                         htmlFor={`subject-${subject.id}`}
-                        className="flex cursor-pointer items-center gap-2"
+                        className="flex min-h-11 cursor-pointer items-center gap-2"
                       >
                         <Checkbox
                           id={`subject-${subject.id}`}
                           checked={current.includes(subject.id)}
                           onCheckedChange={() => toggle(subject.id)}
                         />
-                        {subject.name}
+                        <span className="min-w-0 break-words">
+                          {subject.name}
+                        </span>
                       </label>
                     </CardTitle>
                     {subject.description ? (
@@ -135,11 +144,13 @@ function TeachingSubjectsForm() {
               </li>
             ))}
           </ul>
-          <Button type="submit" disabled={!dirty || saveMutation.isPending}>
-            {saveMutation.isPending ? "Saving…" : "Save subjects"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" disabled={!dirty || saveMutation.isPending}>
+              {saveMutation.isPending ? "Saving…" : "Save subjects"}
+            </Button>
+          </div>
         </form>
       )}
-    </div>
+    </PageShell>
   );
 }

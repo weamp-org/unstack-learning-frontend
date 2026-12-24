@@ -1,10 +1,15 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArchiveIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { ArchiveIcon, BellIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
+import { LoadingState } from "@/components/loading-state";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
 import { PushToggle } from "@/components/push-toggle";
 import { RequireRoles } from "@/components/require-roles";
 import { Button } from "@/components/ui/button";
@@ -171,17 +176,13 @@ function Inbox() {
   const active = archiveView ? archiveQuery : inboxQuery;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Notifications</h1>
-          <p className="text-muted-foreground">
-            New requests for teachers, decisions and session updates for
-            learners, and feedback for teachers.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {archiveView ? (
+    <PageShell width="narrow">
+      <PageHeader
+        eyebrow="Account"
+        title="Notifications"
+        description="New requests for teachers, decisions and session updates for learners, and feedback for teachers."
+        actions={
+          archiveView ? (
             archived.length > 0 ? (
               <Button
                 variant="ghost"
@@ -214,9 +215,9 @@ function Inbox() {
                 </Button>
               ) : null}
             </>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
 
       <div className="flex gap-2">
         <Button
@@ -241,123 +242,140 @@ function Inbox() {
       {archiveView ? null : <PushToggle />}
 
       {active.isPending ? (
-        <p className="text-sm text-muted-foreground">
-          {archiveView ? "Loading archive…" : "Loading notifications…"}
-        </p>
+        <LoadingState
+          label={archiveView ? "Loading archive…" : "Loading notifications…"}
+          rows={3}
+        />
       ) : active.isError ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            {archiveView
+        <ErrorState
+          title={
+            archiveView
               ? "Couldn't load the archive."
-              : "Couldn't load notifications."}
-          </p>
-          <Button variant="outline" onClick={() => active.refetch()}>
-            Try again
-          </Button>
-        </div>
+              : "Couldn't load notifications."
+          }
+          action={
+            <Button variant="outline" onClick={() => active.refetch()}>
+              Try again
+            </Button>
+          }
+        />
       ) : (archiveView ? archived : notifications).length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {archiveView
-            ? "Nothing archived. Archiving keeps a notification out of your inbox without deleting it."
-            : "Nothing here yet. New requests, acceptances, session updates, and feedback will show up here."}
-        </p>
+        archiveView ? (
+          <EmptyState
+            icon={ArchiveIcon}
+            title="Nothing archived"
+            description="Archiving keeps a notification out of your inbox without deleting it."
+          />
+        ) : (
+          <EmptyState
+            icon={BellIcon}
+            title="Nothing here yet"
+            description="New requests, acceptances, session updates, and feedback will show up here."
+          />
+        )
       ) : archiveView ? (
-        archived.map((notification) => (
-          <Card key={notification.id}>
-            <CardHeader>
-              <CardTitle className="text-base">
-                {notificationText(notification)}
-              </CardTitle>
-              <CardDescription>
-                {formatRelativeDateTime(notification.createdAt)}
-                {" · "}
-                {statusLabel(notification.request.status)}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/requests/${notification.requestId}`}>
-                  View request
-                </Link>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={restoreMutation.isPending}
-                onClick={() => restoreMutation.mutate(notification.id)}
-              >
-                <RotateCcwIcon aria-hidden="true" />
-                Restore
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="ml-auto text-destructive hover:text-destructive"
-                disabled={deleteMutation.isPending}
-                onClick={() => setDeleteTarget({ id: notification.id })}
-              >
-                <Trash2Icon aria-hidden="true" />
-                Delete
-              </Button>
-            </CardContent>
-          </Card>
-        ))
-      ) : (
-        notifications.map((notification) => (
-          <Card
-            key={notification.id}
-            className={
-              notification.readAt === null ? "border-primary" : undefined
-            }
-          >
-            <CardHeader>
-              <CardTitle className="text-base">
-                {notification.readAt === null ? (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="mr-2 inline-block h-2 w-2 rounded-full bg-primary"
-                    />
-                    <span className="sr-only">Unread: </span>
-                  </>
-                ) : null}
-                {notificationText(notification)}
-              </CardTitle>
-              <CardDescription>
-                {formatRelativeDateTime(notification.createdAt)}
-                {" · "}
-                {statusLabel(notification.request.status)}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/requests/${notification.requestId}`}>
-                  View request
-                </Link>
-              </Button>
-              {notification.readAt === null ? (
+        <div className="flex flex-col gap-3">
+          {archived.map((notification) => (
+            <Card key={notification.id}>
+              <CardHeader>
+                <CardTitle className="font-semibold tracking-tight break-words">
+                  {notificationText(notification)}
+                </CardTitle>
+                <CardDescription>
+                  {formatRelativeDateTime(notification.createdAt)}
+                  {" · "}
+                  {statusLabel(notification.request.status)}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/requests/${notification.requestId}`}>
+                    View request
+                  </Link>
+                </Button>
                 <Button
                   variant="ghost"
                   size="sm"
-                  disabled={readMutation.isPending}
-                  onClick={() => readMutation.mutate(notification.id)}
+                  disabled={restoreMutation.isPending}
+                  onClick={() => restoreMutation.mutate(notification.id)}
                 >
-                  Mark read
+                  <RotateCcwIcon aria-hidden="true" />
+                  Restore
                 </Button>
-              ) : null}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="ml-auto text-muted-foreground"
-                disabled={archiveMutation.isPending}
-                onClick={() => archiveMutation.mutate(notification.id)}
-              >
-                <ArchiveIcon aria-hidden="true" />
-                Archive
-              </Button>
-            </CardContent>
-          </Card>
-        ))
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="ml-auto text-destructive hover:text-destructive"
+                  disabled={deleteMutation.isPending}
+                  onClick={() => setDeleteTarget({ id: notification.id })}
+                >
+                  <Trash2Icon aria-hidden="true" />
+                  Delete
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {notifications.map((notification) => (
+            <Card
+              key={notification.id}
+              className={
+                notification.readAt === null
+                  ? "border-primary/40 bg-primary/[0.03]"
+                  : undefined
+              }
+            >
+              <CardHeader>
+                <CardTitle className="font-semibold tracking-tight break-words">
+                  {notification.readAt === null ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="mr-2 inline-block h-2 w-2 rounded-full bg-primary"
+                      />
+                      <span className="sr-only">Unread: </span>
+                    </>
+                  ) : null}
+                  {notificationText(notification)}
+                </CardTitle>
+                <CardDescription>
+                  {formatRelativeDateTime(notification.createdAt)}
+                  {" · "}
+                  {statusLabel(notification.request.status)}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/requests/${notification.requestId}`}>
+                    View request
+                  </Link>
+                </Button>
+                {notification.readAt === null ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={readMutation.isPending}
+                    onClick={() => readMutation.mutate(notification.id)}
+                  >
+                    Mark read
+                  </Button>
+                ) : null}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="ml-auto text-muted-foreground"
+                  disabled={archiveMutation.isPending}
+                  onClick={() => archiveMutation.mutate(notification.id)}
+                >
+                  <ArchiveIcon aria-hidden="true" />
+                  Archive
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       )}
 
       <Dialog open={archiveOpen} onOpenChange={setArchiveOpen}>
@@ -427,7 +445,7 @@ function Inbox() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   );
 }
 

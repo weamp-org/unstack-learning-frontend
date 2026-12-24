@@ -1,9 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { InboxIcon, SearchIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
+import { LoadingState } from "@/components/loading-state";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
 import {
   type RequestStatus,
   RequestStatusBadge,
@@ -35,9 +41,10 @@ export default function MyHelpRequestsPage() {
     <RequireRoles roles={["STUDENT", "TEACHER", "ADMIN"]}>
       <Suspense
         fallback={
-          <div className="mx-auto w-full max-w-2xl p-8">
-            <p className="text-sm text-muted-foreground">Loading requests…</p>
-          </div>
+          <PageShell width="narrow">
+            <PageHeader eyebrow="Requests" title="My requests" />
+            <LoadingState label="Loading requests…" />
+          </PageShell>
         }
       >
         <MyRequests />
@@ -142,13 +149,16 @@ function MyRequests() {
   const hasRequests = requests.length > 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold tracking-tight">My requests</h1>
-        <Button asChild>
-          <Link href="/requests/new">New request</Link>
-        </Button>
-      </div>
+    <PageShell width="narrow">
+      <PageHeader
+        eyebrow="Requests"
+        title="My requests"
+        actions={
+          <Button asChild>
+            <Link href="/requests/new">New request</Link>
+          </Button>
+        }
+      />
 
       {hasRequests ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -204,45 +214,54 @@ function MyRequests() {
       </p>
 
       {requestsQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading requests…</p>
+        <LoadingState label="Loading requests…" />
       ) : requestsQuery.isError ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            Couldn&apos;t load requests.
-          </p>
-          <Button variant="outline" onClick={() => requestsQuery.refetch()}>
-            Try again
-          </Button>
-        </div>
+        <ErrorState
+          description="Couldn't load requests."
+          action={
+            <Button variant="outline" onClick={() => requestsQuery.refetch()}>
+              Try again
+            </Button>
+          }
+        />
       ) : !hasRequests ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-sm text-muted-foreground">
-            No requests yet. Ask for help when you&apos;re stuck — a teacher
-            will review it and share a meeting link.
-          </p>
-          <Button asChild>
-            <Link href="/requests/new">Request help</Link>
-          </Button>
-        </div>
+        <EmptyState
+          icon={InboxIcon}
+          title="No requests yet"
+          description="Ask for help when you're stuck — a teacher will review it and share a meeting link."
+          action={
+            <Button asChild>
+              <Link href="/requests/new">Request help</Link>
+            </Button>
+          }
+        />
       ) : visible.length === 0 ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            No requests match these filters.
-          </p>
-          <Button variant="outline" onClick={() => applyFilters("", "")}>
-            Clear filters
-          </Button>
-        </div>
+        <EmptyState
+          icon={SearchIcon}
+          title="No requests match these filters"
+          action={
+            <Button variant="outline" onClick={() => applyFilters("", "")}>
+              Clear filters
+            </Button>
+          }
+        />
       ) : (
         <ul className="flex flex-col gap-3">
           {visible.map((item) => (
             <li key={item.id}>
-              <Link href={`/requests/${item.id}`}>
-                <Card>
+              <Link
+                href={`/requests/${item.id}`}
+                className="block rounded-xl outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <Card className="h-full transition-colors hover:bg-muted/40">
                   <CardHeader>
                     <div className="flex items-start justify-between gap-2">
-                      <CardTitle>{item.topic}</CardTitle>
-                      <RequestStatusBadge status={item.status} />
+                      <CardTitle className="min-w-0 break-words">
+                        {item.topic}
+                      </CardTitle>
+                      <span className="shrink-0">
+                        <RequestStatusBadge status={item.status} />
+                      </span>
                     </div>
                     <CardDescription>
                       {item.subject.name} · {formatDate(item.createdAt)}
@@ -260,7 +279,7 @@ function MyRequests() {
           ))}
         </ul>
       )}
-    </div>
+    </PageShell>
   );
 }
 

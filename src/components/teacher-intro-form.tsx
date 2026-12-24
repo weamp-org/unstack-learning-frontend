@@ -61,7 +61,9 @@ export function TeacherIntroForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Teacher intro</CardTitle>
+        <CardTitle className="font-semibold tracking-tight">
+          Teacher intro
+        </CardTitle>
         <CardDescription>
           Shown to the learner once you accept their request, so they know who
           they&apos;ll be meeting. Leave it blank to show only your name.
@@ -95,6 +97,7 @@ export function TeacherIntroForm() {
             />
             <Button
               type="submit"
+              className="self-start"
               disabled={mutation.isPending || !form.formState.isDirty}
             >
               {mutation.isPending ? "Saving…" : "Save intro"}

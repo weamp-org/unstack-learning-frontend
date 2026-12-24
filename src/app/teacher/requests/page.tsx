@@ -1,11 +1,22 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ImageIcon, MicIcon } from "lucide-react";
+import {
+  BookOpenIcon,
+  ImageIcon,
+  InboxIcon,
+  MicIcon,
+  SearchIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { BackLink } from "@/components/back-link";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
+import { LoadingState } from "@/components/loading-state";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
 import { RequireRoles } from "@/components/require-roles";
 import { Button } from "@/components/ui/button";
 import {
@@ -115,24 +126,27 @@ function RequestQueue() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+    <PageShell width="narrow">
       <BackLink href="/dashboard">Back to dashboard</BackLink>
-      <h1 className="text-3xl font-bold tracking-tight">Review queue</h1>
-      {isAdmin ? (
-        <p className="text-muted-foreground">
-          All open requests, oldest first. Teachers only see their own subjects.
-        </p>
-      ) : (
-        <p className="text-muted-foreground">
-          Open requests in your subjects, longest waiting first.{" "}
-          <Link
-            href="/teacher/subjects"
-            className="font-medium text-foreground underline underline-offset-4"
-          >
-            Change subjects
-          </Link>
-        </p>
-      )}
+      <PageHeader
+        eyebrow="Teaching"
+        title="Review queue"
+        description={
+          isAdmin ? (
+            "All open requests, oldest first. Teachers only see their own subjects."
+          ) : (
+            <>
+              Open requests in your subjects, longest waiting first.{" "}
+              <Link
+                href="/teacher/subjects"
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                Change subjects
+              </Link>
+            </>
+          )
+        }
+      />
 
       <div className="flex flex-col gap-2 sm:flex-row">
         {subjectOptions.length > 1 ? (
@@ -169,51 +183,62 @@ function RequestQueue() {
       </div>
 
       {queueQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading queue…</p>
+        <LoadingState label="Loading queue…" />
       ) : queueQuery.isError ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            Couldn&apos;t load the queue.
-          </p>
-          <Button variant="outline" onClick={() => queueQuery.refetch()}>
-            Try again
-          </Button>
-        </div>
+        <ErrorState
+          description="Couldn't load the queue."
+          action={
+            <Button variant="outline" onClick={() => queueQuery.refetch()}>
+              Try again
+            </Button>
+          }
+        />
       ) : hasNoSubjects ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            You haven&apos;t picked subjects yet. Requests only appear for
-            subjects you teach.
-          </p>
-          <Button variant="outline" asChild>
-            <Link href="/teacher/subjects">Choose your subjects</Link>
-          </Button>
-        </div>
+        <EmptyState
+          icon={BookOpenIcon}
+          title="No subjects picked yet"
+          description="You haven't picked subjects yet. Requests only appear for subjects you teach."
+          action={
+            <Button variant="outline" asChild>
+              <Link href="/teacher/subjects">Choose your subjects</Link>
+            </Button>
+          }
+        />
       ) : queue.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {isAdmin
-            ? "No open requests right now."
-            : subjectNames.length > 0 && subjectNames.length <= 3
-              ? `Queue is clear — nothing open in ${subjectNames.join(", ")} right now.`
-              : "Queue is clear — nothing open in your subjects right now."}
-        </p>
+        <EmptyState
+          icon={InboxIcon}
+          title="Queue is clear"
+          description={
+            isAdmin
+              ? "No open requests right now."
+              : subjectNames.length > 0 && subjectNames.length <= 3
+                ? `Nothing open in ${subjectNames.join(", ")} right now.`
+                : "Nothing open in your subjects right now."
+          }
+        />
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            No requests match these filters.
-          </p>
-          <Button variant="outline" onClick={clearFilters}>
-            Clear filters
-          </Button>
-        </div>
+        <EmptyState
+          icon={SearchIcon}
+          title="No requests match these filters"
+          action={
+            <Button variant="outline" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          }
+        />
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((item) => (
             <li key={item.id}>
-              <Link href={`/requests/${item.id}`}>
-                <Card>
+              <Link
+                href={`/requests/${item.id}`}
+                className="block rounded-xl outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <Card className="h-full transition-colors hover:bg-muted/40">
                   <CardHeader>
-                    <CardTitle>{item.topic}</CardTitle>
+                    <CardTitle className="min-w-0 break-words">
+                      {item.topic}
+                    </CardTitle>
                     <CardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span>
                         {item.subject.name} · {item.learner?.name ?? "Learner"}{" "}
@@ -221,7 +246,7 @@ function RequestQueue() {
                       </span>
                       <AttachmentSummary media={item.media} />
                       {item.hasTeacher === false ? (
-                        <span className="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                        <span className="inline-flex items-center rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
                           No teacher for this subject
                         </span>
                       ) : null}
@@ -229,7 +254,7 @@ function RequestQueue() {
                   </CardHeader>
                   <CardContent className="flex flex-col gap-3">
                     {item.details ? (
-                      <p className="whitespace-pre-wrap text-sm">
+                      <p className="whitespace-pre-wrap break-words text-sm">
                         {item.details}
                       </p>
                     ) : null}
@@ -252,7 +277,7 @@ function RequestQueue() {
           ))}
         </ul>
       )}
-    </div>
+    </PageShell>
   );
 }
 

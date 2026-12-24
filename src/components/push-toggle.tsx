@@ -126,7 +126,9 @@ export function PushToggle() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Push notifications</CardTitle>
+          <CardTitle className="font-semibold tracking-tight">
+            Push notifications
+          </CardTitle>
           <CardDescription>
             This browser doesn&apos;t support push notifications. Your inbox
             above still gets everything.
@@ -139,7 +141,9 @@ export function PushToggle() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Push notifications</CardTitle>
+        <CardTitle className="font-semibold tracking-tight">
+          Push notifications
+        </CardTitle>
         <CardDescription>
           {state === "denied"
             ? "Notifications are blocked in this browser. Allow them in your browser settings, then come back to turn push on."
@@ -148,32 +152,37 @@ export function PushToggle() {
               : "Get a push on this device even when Unstack Learning isn't open."}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
-        {state === "on" ? (
-          <>
-            <Button variant="outline" size="sm" onClick={() => void disable()}>
-              Turn off on this device
-            </Button>
+      {state !== "denied" ? (
+        <CardContent className="flex flex-wrap items-center gap-2">
+          {state === "on" ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void disable()}
+              >
+                Turn off on this device
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={testing}
+                onClick={() => void test()}
+              >
+                {testing ? "Sending…" : "Send test push"}
+              </Button>
+            </>
+          ) : (
             <Button
-              variant="ghost"
               size="sm"
-              disabled={testing}
-              onClick={() => void test()}
+              disabled={state === "working"}
+              onClick={() => void enable()}
             >
-              {testing ? "Sending…" : "Send test push"}
+              {state === "working" ? "Checking…" : "Turn on for this device"}
             </Button>
-          </>
-        ) : state === "denied" ? null : (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={state === "working"}
-            onClick={() => void enable()}
-          >
-            {state === "working" ? "Checking…" : "Turn on for this device"}
-          </Button>
-        )}
-      </CardContent>
+          )}
+        </CardContent>
+      ) : null}
     </Card>
   );
 }

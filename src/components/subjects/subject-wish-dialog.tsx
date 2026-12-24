@@ -61,7 +61,7 @@ export function SubjectWishDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Tell us what you need</DialogTitle>
           <DialogDescription>

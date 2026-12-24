@@ -2,16 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
+import { ShieldAlertIcon } from "lucide-react";
 import Link from "next/link";
 
+import { EmptyState } from "@/components/empty-state";
+import { LoadingState } from "@/components/loading-state";
+import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { fetchCurrentUser, type UserRole } from "@/lib/users";
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -35,9 +32,9 @@ export function RequireRoles({
 
   if (meQuery.isPending) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
-        <p className="text-sm text-muted-foreground">Loading…</p>
-      </div>
+      <PageShell width="narrow" className="justify-center">
+        <LoadingState label="Loading…" />
+      </PageShell>
     );
   }
 
@@ -52,30 +49,29 @@ export function RequireRoles({
   if (!allowed) {
     const who = roles.map((role) => ROLE_LABELS[role]).join(" or ");
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {isSignedOut ? "Sign in required" : "Restricted"}
-            </CardTitle>
-            <CardDescription>
-              {isSignedOut
-                ? "Sign in to continue."
-                : `This page is only for ${who}.`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex gap-2">
-            <Button variant="outline" asChild>
-              <Link href="/">Go home</Link>
-            </Button>
-            {meQuery.isError && !isSignedOut ? (
-              <Button variant="outline" onClick={() => meQuery.refetch()}>
-                Try again
+      <PageShell width="narrow" className="justify-center">
+        <EmptyState
+          icon={ShieldAlertIcon}
+          title={isSignedOut ? "Sign in required" : "Restricted"}
+          description={
+            isSignedOut
+              ? "Sign in to continue."
+              : `This page is only for ${who}.`
+          }
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button asChild>
+                <Link href="/">Go home</Link>
               </Button>
-            ) : null}
-          </CardContent>
-        </Card>
-      </div>
+              {meQuery.isError && !isSignedOut ? (
+                <Button variant="outline" onClick={() => meQuery.refetch()}>
+                  Try again
+                </Button>
+              ) : null}
+            </div>
+          }
+        />
+      </PageShell>
     );
   }
 

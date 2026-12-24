@@ -58,12 +58,14 @@ export function LearnerDetailsForm() {
   });
 
   // Only learners have learner details to set.
-  if (!me || me.role !== "STUDENT") return null;
+  if (me?.role !== "STUDENT") return null;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Learner details</CardTitle>
+        <CardTitle className="font-semibold tracking-tight">
+          Learner details
+        </CardTitle>
         <CardDescription>
           Your school is shown only to the teacher who accepts your request, and
           helps admin see which schools we serve. Leave it blank to keep it
@@ -97,6 +99,7 @@ export function LearnerDetailsForm() {
             />
             <Button
               type="submit"
+              className="self-start"
               disabled={mutation.isPending || !form.formState.isDirty}
             >
               {mutation.isPending ? "Saving…" : "Save details"}

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { InstallPrompt } from "@/components/install-prompt";
 import { LearnerDetailsForm } from "@/components/learner-details-form";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
 import { PushToggle } from "@/components/push-toggle";
 import { TeacherIntroForm } from "@/components/teacher-intro-form";
 import { ThemeSetting } from "@/components/theme-setting";
@@ -20,13 +22,12 @@ export const metadata: Metadata = {
 
 export default function SettingsPage() {
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">
-          Appearance and notification preferences for this device.
-        </p>
-      </div>
+    <PageShell width="narrow">
+      <PageHeader
+        eyebrow="Account"
+        title="Settings"
+        description="Appearance and notification preferences for this device."
+      />
 
       <TeacherIntroForm />
 
@@ -34,7 +35,9 @@ export default function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Appearance</CardTitle>
+          <CardTitle className="font-semibold tracking-tight">
+            Appearance
+          </CardTitle>
           <CardDescription>
             Light, dark, or follow your system. Stored in this browser.
           </CardDescription>
@@ -47,6 +50,6 @@ export default function SettingsPage() {
       <InstallPrompt />
 
       <PushToggle />
-    </div>
+    </PageShell>
   );
 }

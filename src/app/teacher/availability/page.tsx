@@ -1,11 +1,19 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ClockIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BackLink } from "@/components/back-link";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
+import { LoadingState } from "@/components/loading-state";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
 import { RequireRoles } from "@/components/require-roles";
+import { Section } from "@/components/section";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -215,127 +223,138 @@ function AvailabilityManager() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+    <PageShell width="narrow">
       <BackLink href="/dashboard">Back to dashboard</BackLink>
-      <h1 className="text-3xl font-bold tracking-tight">Your availability</h1>
-      <p className="text-muted-foreground">
-        Set the weekly hours you can help learners. Times are in Africa/Accra.
-      </p>
+      <PageHeader
+        eyebrow="Teaching"
+        title="Your availability"
+        description="Set the weekly hours you can help learners. Times are in Africa/Accra."
+      />
 
-      {windowsQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading availability…</p>
-      ) : windowsQuery.isError ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            Couldn&apos;t load availability.
-          </p>
-          <Button variant="outline" onClick={() => windowsQuery.refetch()}>
-            Try again
-          </Button>
-        </div>
-      ) : (
-        <>
-          <div className="flex flex-col">
-            {WEEKDAYS.map((day) => {
-              const dayMinutes = current[day.value].reduce(
-                (sum, window) =>
-                  sum + (minutesBetween(window.start, window.end) ?? 0),
-                0,
-              );
-              return (
-                <div
-                  key={day.value}
-                  className="flex gap-4 border-b py-3 last:border-b-0"
-                >
-                  <div className="w-24 shrink-0 pt-1.5 text-sm font-medium">
-                    {day.label}
-                    {dayMinutes > 0 ? (
-                      <span className="font-normal text-muted-foreground">
-                        {" "}
-                        · {formatDuration(dayMinutes)}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="flex flex-1 flex-col gap-2">
-                    {current[day.value].length === 0 ? (
-                      <span className="pt-1.5 text-sm text-muted-foreground">
-                        Closed
-                      </span>
-                    ) : (
-                      current[day.value].map((window) => (
-                        <div
-                          key={window.key}
-                          className="flex items-center gap-2"
-                        >
-                          <Input
-                            type="time"
-                            value={window.start}
-                            onChange={(event) =>
-                              updateRow(day.value, window.key, {
-                                start: event.target.value,
-                              })
-                            }
-                            aria-label={`${day.label} start`}
-                            className="w-auto"
-                          />
-                          <span className="text-sm text-muted-foreground">
-                            –
-                          </span>
-                          <Input
-                            type="time"
-                            value={window.end}
-                            onChange={(event) =>
-                              updateRow(day.value, window.key, {
-                                end: event.target.value,
-                              })
-                            }
-                            aria-label={`${day.label} end`}
-                            className="w-auto"
-                          />
-                          <WindowDuration
-                            start={window.start}
-                            end={window.end}
-                          />
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => removeRow(day.value, window.key)}
-                          >
-                            Remove
-                          </Button>
-                        </div>
-                      ))
-                    )}
-                    <div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => addRow(day.value)}
+      <Section title="Weekly schedule">
+        {windowsQuery.isPending ? (
+          <LoadingState label="Loading availability…" />
+        ) : windowsQuery.isError ? (
+          <ErrorState
+            description="Couldn't load availability."
+            action={
+              <Button variant="outline" onClick={() => windowsQuery.refetch()}>
+                Try again
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <Card>
+              <CardContent>
+                <div className="flex flex-col">
+                  {WEEKDAYS.map((day) => {
+                    const dayMinutes = current[day.value].reduce(
+                      (sum, window) =>
+                        sum + (minutesBetween(window.start, window.end) ?? 0),
+                      0,
+                    );
+                    return (
+                      <div
+                        key={day.value}
+                        className="flex flex-col gap-2 border-b py-3 last:border-b-0 sm:flex-row sm:gap-4"
                       >
-                        Add hours
-                      </Button>
-                    </div>
-                  </div>
+                        <div className="w-full shrink-0 text-sm font-medium sm:w-24 sm:pt-1.5">
+                          {day.label}
+                          {dayMinutes > 0 ? (
+                            <span className="font-normal text-muted-foreground">
+                              {" "}
+                              · {formatDuration(dayMinutes)}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="flex flex-1 flex-col gap-2">
+                          {current[day.value].length === 0 ? (
+                            <span className="pt-1.5 text-sm text-muted-foreground">
+                              Closed
+                            </span>
+                          ) : (
+                            current[day.value].map((window) => (
+                              <div
+                                key={window.key}
+                                className="flex flex-wrap items-center gap-2"
+                              >
+                                <Input
+                                  type="time"
+                                  value={window.start}
+                                  onChange={(event) =>
+                                    updateRow(day.value, window.key, {
+                                      start: event.target.value,
+                                    })
+                                  }
+                                  aria-label={`${day.label} start`}
+                                  className="w-auto"
+                                />
+                                <span className="text-sm text-muted-foreground">
+                                  –
+                                </span>
+                                <Input
+                                  type="time"
+                                  value={window.end}
+                                  onChange={(event) =>
+                                    updateRow(day.value, window.key, {
+                                      end: event.target.value,
+                                    })
+                                  }
+                                  aria-label={`${day.label} end`}
+                                  className="w-auto"
+                                />
+                                <WindowDuration
+                                  start={window.start}
+                                  end={window.end}
+                                />
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() =>
+                                    removeRow(day.value, window.key)
+                                  }
+                                >
+                                  Remove
+                                </Button>
+                              </div>
+                            ))
+                          )}
+                          <div>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => addRow(day.value)}
+                            >
+                              Add hours
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
-          </div>
-          {weekMinutes > 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Total {formatDuration(weekMinutes)} / week
-            </p>
-          ) : null}
-          <Button
-            disabled={!dirty || saveMutation.isPending}
-            onClick={handleSave}
-          >
-            {saveMutation.isPending ? "Saving…" : "Save availability"}
-          </Button>
-        </>
-      )}
+              </CardContent>
+            </Card>
+            <div className="flex flex-wrap items-center gap-3">
+              {weekMinutes > 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Total {formatDuration(weekMinutes)} / week
+                </p>
+              ) : null}
+              <Button
+                disabled={!dirty || saveMutation.isPending}
+                onClick={handleSave}
+              >
+                {saveMutation.isPending ? "Saving…" : "Save availability"}
+              </Button>
+            </div>
+          </>
+        )}
+      </Section>
 
       <OverrideExceptions />
-    </div>
+    </PageShell>
   );
 }
 
@@ -399,39 +418,35 @@ function OverrideExceptions() {
   });
 
   return (
-    <div className="flex flex-col gap-3 pt-2">
-      <div>
-        <h2 className="text-xl font-bold tracking-tight">One-off exceptions</h2>
-        <p className="text-muted-foreground">
-          Busy during normally-open hours, or free outside them? Add a dated
-          exception — it beats the weekly pattern for that day only, and
-          disappears afterwards.
-        </p>
-      </div>
-
+    <Section
+      title="One-off exceptions"
+      description="Busy during normally-open hours, or free outside them? Add a dated exception — it beats the weekly pattern for that day only, and disappears afterwards."
+    >
       {overridesQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading exceptions…</p>
+        <LoadingState label="Loading exceptions…" />
       ) : overridesQuery.isError ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            Couldn&apos;t load exceptions.
-          </p>
-          <Button variant="outline" onClick={() => overridesQuery.refetch()}>
-            Try again
-          </Button>
-        </div>
+        <ErrorState
+          description="Couldn't load exceptions."
+          action={
+            <Button variant="outline" onClick={() => overridesQuery.refetch()}>
+              Try again
+            </Button>
+          }
+        />
       ) : overridesQuery.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No exceptions. Your weekly hours apply every day.
-        </p>
+        <EmptyState
+          icon={ClockIcon}
+          title="No exceptions"
+          description="Your weekly hours apply every day."
+        />
       ) : (
         <div className="flex flex-col">
           {overridesQuery.data.map((override) => (
             <div
               key={override.id}
-              className="flex items-center gap-2 border-b py-2 last:border-b-0"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b py-2 last:border-b-0"
             >
-              <span className="text-sm font-medium">
+              <span className="min-w-0 text-sm font-medium break-words">
                 {formatOverrideDate(override.date)}
               </span>
               <span className="text-sm text-muted-foreground">
@@ -503,6 +518,6 @@ function OverrideExceptions() {
           {createMutation.isPending ? "Adding…" : "Add exception"}
         </Button>
       </div>
-    </div>
+    </Section>
   );
 }

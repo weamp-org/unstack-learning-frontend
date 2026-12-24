@@ -9,10 +9,13 @@ import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { BackLink } from "@/components/back-link";
 import { MediaFields } from "@/components/media/media-fields";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
 import { RequireRoles } from "@/components/require-roles";
 import { FormRequiredNote, RequiredMark } from "@/components/required-mark";
 import { SubjectWishDialog } from "@/components/subjects/subject-wish-dialog";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -97,12 +100,13 @@ function NewRequestForm() {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+    <PageShell width="narrow">
       <BackLink href="/dashboard">Back to dashboard</BackLink>
-      <h1 className="text-3xl font-bold tracking-tight">Request help</h1>
-      <p className="text-muted-foreground">
-        Add at least one of: a description, a link, a photo, or a voice note.
-      </p>
+      <PageHeader
+        eyebrow="New request"
+        title="Request help"
+        description="Add at least one of: a description, a link, a photo, or a voice note."
+      />
 
       <Form {...form}>
         <form
@@ -137,185 +141,203 @@ function NewRequestForm() {
           })}
           className="flex flex-col gap-4"
         >
-          <FormRequiredNote />
-          <Controller
-            name="subjectId"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="request-subject">
-                  Subject <RequiredMark />
-                </FieldLabel>
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  disabled={subjectsQuery.isPending}
-                >
-                  <SelectTrigger
-                    id="request-subject"
-                    aria-invalid={fieldState.invalid}
-                    className="w-full"
-                  >
-                    <SelectValue
-                      placeholder={
-                        subjectsQuery.isPending
-                          ? "Loading subjects…"
-                          : "Choose a subject"
-                      }
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(subjectsQuery.data ?? []).map((subject) => (
-                      <SelectItem key={subject.id} value={subject.id}>
-                        {subject.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="h-auto self-start px-0 text-muted-foreground"
-                  onClick={() => setWishOpen(true)}
-                >
-                  Can&apos;t find your subject? Tell us
-                </Button>
-              </Field>
-            )}
-          />
-          <Controller
-            name="topic"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="request-topic">
-                  Topic <RequiredMark />
-                </FieldLabel>
-                <Input
-                  {...field}
-                  id="request-topic"
-                  placeholder="e.g. Differentiation"
-                  aria-invalid={fieldState.invalid}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-          <Controller
-            name="level"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="request-level">Level</FieldLabel>
-                <Input
-                  {...field}
-                  id="request-level"
-                  maxLength={MAX_LEVEL_LENGTH}
-                  placeholder="e.g. SHS 2, university year 1"
-                  aria-invalid={fieldState.invalid}
-                />
-                {levelPrefilled && !form.formState.dirtyFields.level ? (
-                  <p className="text-xs text-muted-foreground">
-                    Prefilled from your last request — update it if it&apos;s
-                    changed.
-                  </p>
-                ) : null}
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-          <Controller
-            name="details"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="request-details">Tell us more</FieldLabel>
-                <Textarea
-                  {...field}
-                  id="request-details"
-                  rows={5}
-                  placeholder="What have you tried? Where exactly do you get stuck?"
-                  aria-invalid={fieldState.invalid}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-
-          <MediaFields media={media} />
-
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">Links (max 3)</span>
-            {links.fields.map((item, index) => (
-              <div key={item.id} className="flex gap-2">
-                <Controller
-                  name={`links.${index}.url`}
-                  control={form.control}
-                  render={({ field, fieldState }) => (
-                    <div className="flex flex-1 flex-col gap-1">
-                      <Input
-                        {...field}
-                        placeholder="https://…"
-                        aria-label={`Link ${index + 1} URL`}
+          <Card>
+            <CardContent className="flex flex-col gap-4">
+              <FormRequiredNote />
+              <Controller
+                name="subjectId"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="request-subject">
+                      Subject <RequiredMark />
+                    </FieldLabel>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={subjectsQuery.isPending}
+                    >
+                      <SelectTrigger
+                        id="request-subject"
                         aria-invalid={fieldState.invalid}
-                      />
-                      {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
-                      )}
-                    </div>
-                  )}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className="shrink-0 text-muted-foreground"
-                  aria-label="Remove link"
-                  title="Remove link"
-                  onClick={() => links.remove(index)}
-                >
-                  <XIcon aria-hidden="true" />
-                </Button>
-              </div>
-            ))}
-            {links.fields.length < 3 ? (
-              <div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => links.append({ url: "" })}
-                >
-                  Add link
-                </Button>
-              </div>
-            ) : null}
-          </div>
+                        className="w-full"
+                      >
+                        <SelectValue
+                          placeholder={
+                            subjectsQuery.isPending
+                              ? "Loading subjects…"
+                              : "Choose a subject"
+                          }
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(subjectsQuery.data ?? []).map((subject) => (
+                          <SelectItem key={subject.id} value={subject.id}>
+                            {subject.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                    {subjectsQuery.isError ? (
+                      <p className="text-sm text-destructive">
+                        Couldn&apos;t load subjects.{" "}
+                        <button
+                          type="button"
+                          className="font-medium underline underline-offset-4"
+                          onClick={() => subjectsQuery.refetch()}
+                        >
+                          Try again
+                        </button>
+                      </p>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto self-start px-0 text-muted-foreground"
+                      onClick={() => setWishOpen(true)}
+                    >
+                      Can&apos;t find your subject? Tell us
+                    </Button>
+                  </Field>
+                )}
+              />
+              <Controller
+                name="topic"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="request-topic">
+                      Topic <RequiredMark />
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id="request-topic"
+                      placeholder="e.g. Differentiation"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="level"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="request-level">Level</FieldLabel>
+                    <Input
+                      {...field}
+                      id="request-level"
+                      maxLength={MAX_LEVEL_LENGTH}
+                      placeholder="e.g. SHS 2, university year 1"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    {levelPrefilled && !form.formState.dirtyFields.level ? (
+                      <p className="text-xs text-muted-foreground">
+                        Prefilled from your last request — update it if
+                        it&apos;s changed.
+                      </p>
+                    ) : null}
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="details"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="request-details">
+                      Tell us more
+                    </FieldLabel>
+                    <Textarea
+                      {...field}
+                      id="request-details"
+                      rows={5}
+                      placeholder="What have you tried? Where exactly do you get stuck?"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
 
-          <Button
-            type="submit"
-            disabled={createMutation.isPending || media.busy}
-          >
-            {media.busy
-              ? "Waiting for uploads…"
-              : createMutation.isPending
-                ? "Sending…"
-                : "Send request"}
-          </Button>
+              <MediaFields media={media} />
+
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-medium">Links (max 3)</span>
+                {links.fields.map((item, index) => (
+                  <div key={item.id} className="flex gap-2">
+                    <Controller
+                      name={`links.${index}.url`}
+                      control={form.control}
+                      render={({ field, fieldState }) => (
+                        <div className="flex flex-1 flex-col gap-1">
+                          <Input
+                            {...field}
+                            placeholder="https://…"
+                            aria-label={`Link ${index + 1} URL`}
+                            aria-invalid={fieldState.invalid}
+                          />
+                          {fieldState.invalid && (
+                            <FieldError errors={[fieldState.error]} />
+                          )}
+                        </div>
+                      )}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="shrink-0 text-muted-foreground"
+                      aria-label="Remove link"
+                      title="Remove link"
+                      onClick={() => links.remove(index)}
+                    >
+                      <XIcon aria-hidden="true" />
+                    </Button>
+                  </div>
+                ))}
+                {links.fields.length < 3 ? (
+                  <div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => links.append({ url: "" })}
+                    >
+                      Add link
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+
+              <Button
+                type="submit"
+                disabled={createMutation.isPending || media.busy}
+              >
+                {media.busy
+                  ? "Waiting for uploads…"
+                  : createMutation.isPending
+                    ? "Sending…"
+                    : "Send request"}
+              </Button>
+            </CardContent>
+          </Card>
         </form>
       </Form>
 
       <SubjectWishDialog open={wishOpen} onOpenChange={setWishOpen} />
-    </div>
+    </PageShell>
   );
 }

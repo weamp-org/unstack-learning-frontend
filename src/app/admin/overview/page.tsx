@@ -6,6 +6,10 @@ import { useEffect } from "react";
 
 import { AdminOnly } from "@/components/admin-only";
 import { BackLink } from "@/components/back-link";
+import { ErrorState } from "@/components/error-state";
+import { LoadingState } from "@/components/loading-state";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,6 +18,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { UserAvatar } from "@/components/user-avatar";
 import {
   adminStatsErrorMessage,
   fetchAdminStats,
@@ -59,36 +64,54 @@ function Overview() {
 
   if (statsQuery.isPending) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+      <PageShell>
         <BackLink href="/dashboard">Back to dashboard</BackLink>
-        <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
-        <p className="text-sm text-muted-foreground">Loading stats…</p>
-      </div>
+        <PageHeader eyebrow="Admin" title="Overview" />
+        <LoadingState label="Loading stats…" rows={4} />
+      </PageShell>
     );
   }
 
   if (statsQuery.isError) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col items-start gap-4 p-8">
+      <PageShell>
         <BackLink href="/dashboard">Back to dashboard</BackLink>
-        <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
-        <p className="text-sm text-muted-foreground">{errorMessage}</p>
-        <Button variant="outline" onClick={() => statsQuery.refetch()}>
-          Try again
-        </Button>
-      </div>
+        <PageHeader eyebrow="Admin" title="Overview" />
+        <ErrorState
+          title="Couldn't load stats"
+          description={errorMessage}
+          action={
+            <Button variant="outline" onClick={() => statsQuery.refetch()}>
+              Try again
+            </Button>
+          }
+        />
+      </PageShell>
     );
   }
 
   const { overview, responsiveness, bySubject, byTeacher, feedback, schools } =
     statsQuery.data;
 
-  return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-8">
-      <BackLink href="/dashboard">Back to dashboard</BackLink>
-      <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
+  const maxSubjectTotal = Math.max(1, ...bySubject.map((row) => row.total));
+  const maxFeedbackCount = Math.max(
+    1,
+    ...feedback.distribution.map((row) => row.count),
+  );
 
-      <section aria-label="Totals" className="grid grid-cols-2 gap-3">
+  return (
+    <PageShell>
+      <BackLink href="/dashboard">Back to dashboard</BackLink>
+      <PageHeader
+        eyebrow="Admin"
+        title="Overview"
+        description="Platform totals, how quickly learners get a first response, and where demand is coming from."
+      />
+
+      <section
+        aria-label="Totals"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+      >
         <StatCard label="Total requests" value={String(overview.total)} />
         <StatCard label="Open now" value={String(overview.open)} />
         <StatCard label="Accepted" value={String(overview.accepted)} />
@@ -110,7 +133,7 @@ function Overview() {
             How long learners wait for a first response.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-2 gap-3">
+        <CardContent className="grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-3">
           <StatLine
             label="Median time to accept"
             value={formatDuration(responsiveness.medianSecondsToAccept)}
@@ -154,16 +177,31 @@ function Overview() {
           {bySubject.length === 0 ? (
             <p className="text-sm text-muted-foreground">No requests yet.</p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-3">
               {bySubject.map((row) => (
                 <li
                   key={row.subjectId}
-                  className="flex items-center justify-between gap-2 text-sm"
+                  className="flex flex-col gap-1.5 text-sm"
                 >
-                  <span className="font-medium">{row.subjectName}</span>
-                  <span className="text-muted-foreground">
-                    {row.accepted}/{row.total} accepted
-                  </span>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                    <span className="min-w-0 font-medium break-words">
+                      {row.subjectName}
+                    </span>
+                    <span className="shrink-0 text-muted-foreground tabular-nums">
+                      {row.accepted}/{row.total} accepted
+                    </span>
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                  >
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{
+                        width: `${Math.round((row.total / maxSubjectTotal) * 100)}%`,
+                      }}
+                    />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -203,14 +241,16 @@ function Overview() {
               form.
             </p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="divide-y">
               {wishesQuery.data.slice(0, 5).map((wish) => (
                 <li
                   key={wish.name}
-                  className="flex items-center justify-between gap-2 text-sm"
+                  className="flex flex-col gap-0.5 py-2.5 text-sm first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"
                 >
-                  <span className="font-medium">{wish.name}</span>
-                  <span className="text-muted-foreground">
+                  <span className="min-w-0 font-medium break-words">
+                    {wish.name}
+                  </span>
+                  <span className="shrink-0 text-muted-foreground tabular-nums">
                     {wish.count} request{wish.count === 1 ? "" : "s"} · last{" "}
                     {formatDate(wish.latestAt)}
                   </span>
@@ -237,14 +277,20 @@ function Overview() {
               No teacher activity yet.
             </p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="divide-y">
               {byTeacher.map((row) => (
                 <li
                   key={row.teacherId}
-                  className="flex items-center justify-between gap-2 text-sm"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2.5 text-sm first:pt-0 last:pb-0"
                 >
-                  <span className="font-medium">{row.teacherName}</span>
-                  <span className="text-muted-foreground">
+                  <UserAvatar
+                    name={row.teacherName}
+                    className="size-9 text-xs"
+                  />
+                  <span className="min-w-0 flex-1 font-medium break-words">
+                    {row.teacherName}
+                  </span>
+                  <span className="shrink-0 text-right text-muted-foreground tabular-nums max-sm:basis-full max-sm:pl-12 max-sm:text-left">
                     {row.accepts} accepted · {row.declines} declined ·{" "}
                     {formatDuration(row.medianSecondsToAccept)} median
                   </span>
@@ -288,30 +334,43 @@ function Overview() {
             </p>
           ) : (
             <>
-              <ul className="flex flex-col gap-1">
+              <ul className="flex flex-col gap-2">
                 {feedback.distribution.map((row) => (
                   <li
                     key={row.rating}
-                    className="flex items-center justify-between gap-2 text-sm"
+                    className="flex items-center gap-3 text-sm"
                   >
-                    <span className="font-medium">{row.rating} ★</span>
-                    <span className="text-muted-foreground">
+                    <span className="w-8 shrink-0 font-medium tabular-nums">
+                      {row.rating} ★
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+                    >
+                      <span
+                        className="block h-full rounded-full bg-primary"
+                        style={{
+                          width: `${Math.round((row.count / maxFeedbackCount) * 100)}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="shrink-0 text-muted-foreground tabular-nums">
                       {row.count} rating{row.count === 1 ? "" : "s"}
                     </span>
                   </li>
                 ))}
               </ul>
               {feedback.recentComments.length > 0 ? (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col gap-2 border-t pt-4">
                   {feedback.recentComments.map((item) => (
                     <li
                       key={item.requestId}
-                      className="flex flex-col gap-1 border-t pt-2 text-sm"
+                      className="flex flex-col gap-1 rounded-lg bg-muted/40 px-3 py-2.5 text-sm"
                     >
-                      <span className="font-medium">
+                      <span className="font-medium break-words">
                         {item.rating} ★ · {item.topic} ({item.subjectName})
                       </span>
-                      <span className="text-muted-foreground">
+                      <span className="break-words text-muted-foreground">
                         {item.comment}
                       </span>
                     </li>
@@ -347,14 +406,16 @@ function Overview() {
               No learner has shared a school yet.
             </p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="divide-y">
               {schools.topSchools.map((row) => (
                 <li
                   key={row.name}
-                  className="flex items-center justify-between gap-2 text-sm"
+                  className="flex items-baseline justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0"
                 >
-                  <span className="font-medium">{row.name}</span>
-                  <span className="text-muted-foreground">
+                  <span className="min-w-0 font-medium break-words">
+                    {row.name}
+                  </span>
+                  <span className="shrink-0 text-muted-foreground tabular-nums">
                     {row.count} learner{row.count === 1 ? "" : "s"}
                   </span>
                 </li>
@@ -363,16 +424,18 @@ function Overview() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   );
 }
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader>
         <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl">{value}</CardTitle>
+        <CardTitle className="font-heading text-2xl font-semibold tracking-tight tabular-nums">
+          {value}
+        </CardTitle>
       </CardHeader>
     </Card>
   );
@@ -380,9 +443,11 @@ function StatCard({ label, value }: { label: string; value: string }) {
 
 function StatLine({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="text-lg font-semibold">{value}</span>
+      <span className="font-heading text-lg font-semibold tracking-tight tabular-nums">
+        {value}
+      </span>
     </div>
   );
 }

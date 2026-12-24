@@ -90,13 +90,15 @@ export function InstallPrompt() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Install app</CardTitle>
+          <CardTitle className="font-semibold tracking-tight">
+            Install app
+          </CardTitle>
           <CardDescription>
             Add Unstack Learning to this device for a full-screen app with its
             own icon.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
+        <CardContent className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
             disabled={installing}
@@ -116,14 +118,16 @@ export function InstallPrompt() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Install app</CardTitle>
+          <CardTitle className="font-semibold tracking-tight">
+            Install app
+          </CardTitle>
           <CardDescription>
             On iPhone and iPad: tap the Share button, then{" "}
             <strong>Add to Home Screen</strong>. Installing also lets you turn
             on push notifications.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" onClick={dismiss}>
             Not now
           </Button>

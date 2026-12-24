@@ -1,12 +1,17 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { BookOpenIcon } from "lucide-react";
 import Link from "next/link";
 
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
+import { LoadingState } from "@/components/loading-state";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -20,52 +25,58 @@ export default function SubjectsPage() {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
-      <h1 className="text-3xl font-bold tracking-tight">Subjects</h1>
-      <p className="text-muted-foreground">
-        Subjects Unstack Learning can help with. Pick one to request help and
-        meet a teacher on any meeting platform.
-      </p>
-      <div>
-        <Button asChild>
-          <Link href="/requests/new">Request help</Link>
-        </Button>
-      </div>
+    <PageShell>
+      <PageHeader
+        eyebrow="Browse"
+        title="Subjects"
+        description="Subjects Unstack Learning can help with. Pick one to request help and meet a teacher on any meeting platform."
+        actions={
+          <Button asChild>
+            <Link href="/requests/new">Request help</Link>
+          </Button>
+        }
+      />
 
       {isPending ? (
-        <p className="text-sm text-muted-foreground">Loading subjects…</p>
+        <LoadingState label="Loading subjects…" />
       ) : isError ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            Couldn&apos;t load subjects.
-          </p>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            Try again
-          </Button>
-        </div>
+        <ErrorState
+          title="Couldn't load subjects."
+          action={
+            <Button variant="outline" onClick={() => refetch()}>
+              Try again
+            </Button>
+          }
+        />
       ) : data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No subjects yet.</p>
+        <EmptyState
+          icon={BookOpenIcon}
+          title="No subjects yet."
+          description="Subjects Unstack Learning can help with will appear here."
+          action={
+            <Button asChild variant="outline">
+              <Link href="/requests/new">Request help</Link>
+            </Button>
+          }
+        />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-4 sm:grid-cols-2">
           {data.map((subject) => (
-            <li key={subject.id}>
-              <Card>
+            <li key={subject.id} className="min-w-0">
+              <Card className="h-full">
                 <CardHeader>
-                  <CardTitle>{subject.name}</CardTitle>
+                  <CardTitle className="break-words">{subject.name}</CardTitle>
                   {subject.description ? (
-                    <CardDescription>{subject.description}</CardDescription>
+                    <CardDescription className="break-words">
+                      {subject.description}
+                    </CardDescription>
                   ) : null}
                 </CardHeader>
-                <CardContent>
-                  <span className="text-sm text-muted-foreground">
-                    {subject.slug}
-                  </span>
-                </CardContent>
               </Card>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </PageShell>
   );
 }

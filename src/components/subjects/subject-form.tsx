@@ -39,7 +39,7 @@ export function SubjectForm({
               : undefined,
           }),
         )}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-5"
       >
         <FormRequiredNote />
         <Controller
@@ -69,17 +69,24 @@ export function SubjectForm({
               <Textarea
                 {...field}
                 id="subject-description"
-                rows={3}
+                rows={4}
                 placeholder="What does this subject cover?"
                 aria-invalid={fieldState.invalid}
+                className="min-h-24 resize-y"
               />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
           )}
         />
-        <Button type="submit" disabled={submitting}>
-          {submitting ? "Saving…" : submitLabel}
-        </Button>
+        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+          <Button
+            type="submit"
+            disabled={submitting}
+            className="w-full sm:w-auto"
+          >
+            {submitting ? "Saving…" : submitLabel}
+          </Button>
+        </div>
       </form>
     </Form>
   );

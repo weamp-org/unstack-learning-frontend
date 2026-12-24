@@ -1,5 +1,14 @@
+import { ExternalLinkIcon, FolderGit2Icon } from "lucide-react";
 import type { Metadata } from "next";
 
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { SITE_NAME } from "@/lib/site";
 
 /**
@@ -40,31 +49,55 @@ const REPOS = [
 
 export default function ContributorsPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-10">
-      <h1 className="font-heading text-4xl font-semibold tracking-wide">
-        Contributors
-      </h1>
-      <p className="mt-3 text-muted-foreground">
-        {SITE_NAME} is built in the open, across two repositories. Everyone who
-        has committed to either one is listed by GitHub.
-      </p>
+    <PageShell>
+      <PageHeader
+        eyebrow="Open source"
+        title="Contributors"
+        description={
+          <>
+            {SITE_NAME} is built in the open, across two repositories. Everyone
+            who has committed to either one is listed by GitHub.
+          </>
+        }
+      />
 
-      <ul className="mt-8 flex flex-col gap-4">
+      <ul className="grid gap-4 sm:grid-cols-2">
         {REPOS.map((repo) => (
-          <li key={repo.slug}>
+          <li key={repo.slug} className="min-w-0">
             <a
               href={`https://github.com/weamp-org/${repo.slug}/graphs/contributors`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-heading text-lg font-normal tracking-wide hover:underline"
+              className="group block h-full rounded-xl outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              {repo.name} contributors
-              <span className="sr-only"> (opens in new tab)</span>
+              <Card className="h-full transition-colors group-hover:border-primary/40">
+                <CardHeader>
+                  <div className="flex items-start gap-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <FolderGit2Icon className="size-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <CardTitle className="flex items-center gap-1.5 break-words">
+                        <span className="min-w-0">
+                          {repo.name} contributors
+                          <span className="sr-only"> (opens in new tab)</span>
+                        </span>
+                        <ExternalLinkIcon
+                          className="size-4 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      </CardTitle>
+                      <CardDescription className="break-words">
+                        {repo.description}
+                      </CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+              </Card>
             </a>
-            <p className="text-sm text-muted-foreground">{repo.description}</p>
           </li>
         ))}
       </ul>
-    </div>
+    </PageShell>
   );
 }

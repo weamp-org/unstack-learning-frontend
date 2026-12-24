@@ -1,10 +1,16 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LibraryIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AdminOnly } from "@/components/admin-only";
 import { BackLink } from "@/components/back-link";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
+import { LoadingState } from "@/components/loading-state";
+import { PageHeader } from "@/components/page-header";
+import { PageShell } from "@/components/page-shell";
 import { SubjectForm } from "@/components/subjects/subject-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -130,18 +136,21 @@ function SubjectsManager() {
   const submitting = createMutation.isPending || updateMutation.isPending;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-8">
+    <PageShell>
       <BackLink href="/admin/overview">Back to overview</BackLink>
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold tracking-tight">Manage subjects</h1>
-        <Button onClick={openCreate}>New subject</Button>
-      </div>
-      <div className="flex gap-2">
+      <PageHeader
+        eyebrow="Admin"
+        title="Manage subjects"
+        description="Add or update the subjects learners can request help with."
+        actions={<Button onClick={openCreate}>New subject</Button>}
+      />
+      <div className="flex flex-wrap items-center gap-2">
         {(["all", "active", "inactive"] as const).map((status) => (
           <Button
             key={status}
             variant={statusFilter === status ? "default" : "outline"}
             size="sm"
+            aria-pressed={statusFilter === status}
             onClick={() => setStatusFilter(status)}
           >
             {status[0]?.toUpperCase() + status.slice(1)}
@@ -150,16 +159,17 @@ function SubjectsManager() {
       </div>
 
       {subjectsQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading subjects…</p>
+        <LoadingState label="Loading subjects…" rows={3} />
       ) : subjectsQuery.isError ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            Couldn&apos;t load subjects.
-          </p>
-          <Button variant="outline" onClick={() => subjectsQuery.refetch()}>
-            Try again
-          </Button>
-        </div>
+        <ErrorState
+          title="Couldn't load subjects"
+          description="Check your connection and try again."
+          action={
+            <Button variant="outline" onClick={() => subjectsQuery.refetch()}>
+              Try again
+            </Button>
+          }
+        />
       ) : (
         <SubjectList
           subjects={subjectsQuery.data.filter((subject) =>
@@ -169,6 +179,8 @@ function SubjectsManager() {
                 ? subject.isActive
                 : !subject.isActive,
           )}
+          isFiltered={statusFilter !== "all"}
+          onCreate={openCreate}
           onEdit={openEdit}
           onToggle={(subject) =>
             updateMutation.mutate({
@@ -191,36 +203,39 @@ function SubjectsManager() {
         </CardHeader>
         <CardContent>
           {wishesQuery.isPending ? (
-            <p className="text-sm text-muted-foreground">
-              Loading requested subjects…
-            </p>
+            <LoadingState label="Loading requested subjects…" rows={1} />
           ) : wishesQuery.isError ? (
-            <div className="flex flex-col items-start gap-2">
-              <p className="text-sm text-muted-foreground">
-                Couldn&apos;t load requested subjects.
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => wishesQuery.refetch()}
-              >
-                Try again
-              </Button>
-            </div>
+            <ErrorState
+              title="Couldn't load requested subjects"
+              description="Check your connection and try again."
+              className="py-6"
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => wishesQuery.refetch()}
+                >
+                  Try again
+                </Button>
+              }
+            />
           ) : wishesQuery.data.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Nothing requested yet.
-            </p>
+            <EmptyState
+              icon={LibraryIcon}
+              title="Nothing requested yet"
+              description="When learners ask for a subject that isn't in the catalog, it will appear here."
+              className="py-6"
+            />
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="divide-y">
               {wishesQuery.data.map((wish) => (
                 <li
                   key={wish.name}
-                  className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 text-sm first:pt-0 last:pb-0"
                 >
-                  <span>
-                    <span className="font-medium">{wish.name}</span>
-                    <span className="text-muted-foreground">
+                  <span className="min-w-0">
+                    <span className="font-medium break-words">{wish.name}</span>
+                    <span className="text-muted-foreground tabular-nums">
                       {" "}
                       · {wish.count} request{wish.count === 1 ? "" : "s"} · last{" "}
                       {formatDate(wish.latestAt)}
@@ -229,6 +244,7 @@ function SubjectsManager() {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="shrink-0"
                     onClick={() => openFromWish(wish.name)}
                   >
                     Add as subject
@@ -317,18 +333,22 @@ function SubjectsManager() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   );
 }
 
 function SubjectList({
   subjects,
+  isFiltered,
+  onCreate,
   onEdit,
   onToggle,
   toggleDisabled,
   onDelete,
 }: {
   subjects: Subject[];
+  isFiltered: boolean;
+  onCreate: () => void;
   onEdit: (subject: Subject) => void;
   onToggle: (subject: Subject) => void;
   toggleDisabled: boolean;
@@ -336,9 +356,26 @@ function SubjectList({
 }) {
   if (subjects.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No subjects match this filter.
-      </p>
+      <EmptyState
+        icon={LibraryIcon}
+        title={isFiltered ? "No subjects match this filter" : "No subjects yet"}
+        description={
+          isFiltered
+            ? "Try a different filter, or add a new subject."
+            : "Add the first subject learners can request help with."
+        }
+        action={
+          isFiltered ? (
+            <Button variant="outline" size="sm" onClick={onCreate}>
+              New subject
+            </Button>
+          ) : (
+            <Button size="sm" onClick={onCreate}>
+              New subject
+            </Button>
+          )
+        }
+      />
     );
   }
 
@@ -348,15 +385,21 @@ function SubjectList({
         <li key={subject.id}>
           <Card>
             <CardHeader>
-              <CardTitle>
-                {subject.name}
-                {subject.isActive ? null : " (inactive)"}
+              <CardTitle className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="break-words">{subject.name}</span>
+                {subject.isActive ? null : (
+                  <span className="inline-flex shrink-0 items-center rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
+                    Inactive
+                  </span>
+                )}
               </CardTitle>
               {subject.description ? (
-                <CardDescription>{subject.description}</CardDescription>
+                <CardDescription className="break-words">
+                  {subject.description}
+                </CardDescription>
               ) : null}
             </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
+            <CardContent className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
