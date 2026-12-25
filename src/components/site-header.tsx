@@ -8,41 +8,14 @@ import {
   useUser,
 } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
-import { LibraryIcon, ListOrderedIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { HeaderMenu } from "@/components/header-menu";
 import { LogoMark } from "@/components/logo-mark";
-import { NavSheet, NavSheetLink } from "@/components/nav-sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { fetchCurrentUser } from "@/lib/users";
-
-/**
- * One of the two destinations a signed-out visitor gets on desktop. Kept
- * separate from the drawer's rows: those need 44px of height on a phone,
- * these sit in a header that already has room.
- */
-function HeaderNavLink({
-  href,
-  active,
-  children,
-}: {
-  href: string;
-  active?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className="inline-flex min-h-11 items-center rounded-md px-2.5 text-sm text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-foreground"
-    >
-      {children}
-    </Link>
-  );
-}
 
 export function SiteHeader() {
   const { isSignedIn } = useUser();
@@ -85,7 +58,7 @@ export function SiteHeader() {
         {/* `shrink-0` and `whitespace-nowrap` stop the wordmark being squeezed
             onto two lines when the controls beside it need the room. Below
             `sm` it shortens to "Unstack" so a 320px screen still fits the
-            primary CTA and the menu button beside it. */}
+            theme toggle and primary CTA beside it. */}
         <Link
           href="/"
           onClick={handleWordmarkClick}
@@ -102,20 +75,9 @@ export function SiteHeader() {
           <span className="hidden sm:inline">Unstack Learning</span>
         </Link>
 
-        {/*
-          Signed out only: the two things a visitor comes to find before
-          creating an account. Signed in, the same destinations live in the
-          menu, which knows the reader's role.
-        */}
-        <Show when="signed-out">
-          <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">
-            <HeaderNavLink href="/subjects" active={pathname === "/subjects"}>
-              Subjects
-            </HeaderNavLink>
-            <HeaderNavLink href="/#how-it-works">How it works</HeaderNavLink>
-          </nav>
-        </Show>
-
+        {/* No nav links here while signed out: the landing page is short, the
+            hero button and footer already carry "How it works" and the full
+            subject list, and a link-free header keeps attention on Sign up. */}
         <div className="ml-auto flex items-center gap-2">
           {/*
             Signed out only. A signed-in header carries the primary CTA, the
@@ -124,9 +86,7 @@ export function SiteHeader() {
             wrapping. Appearance lives in settings once you are signed in.
           */}
           <Show when="signed-out">
-            {/* Below `sm` it moves into the drawer, where there is room for
-                the label beside it. */}
-            <ThemeToggle className="hidden sm:inline-flex" />
+            <ThemeToggle />
 
             {/*
               Clerk renders its own unstyled button by default, which is what
@@ -145,50 +105,11 @@ export function SiteHeader() {
             </SignInButton>
 
             {/* The one filled control in a signed-out header, so it is the one
-                that stays on a phone. Sign in is a tap away in the drawer. */}
+                that stays on a phone. Returning visitors switch to sign in
+                inside Clerk's modal. */}
             <SignUpButton mode="modal" forceRedirectUrl="/dashboard">
               <Button size="sm">Sign up</Button>
             </SignUpButton>
-
-            <div className="sm:hidden">
-              <NavSheet triggerLabel="Menu" title="Menu">
-                {({ close }) => (
-                  <nav aria-label="Site" className="flex flex-1 flex-col gap-1">
-                    <NavSheetLink
-                      href="/subjects"
-                      active={pathname === "/subjects"}
-                      onClick={close}
-                    >
-                      <LibraryIcon aria-hidden="true" />
-                      Subjects
-                    </NavSheetLink>
-                    <NavSheetLink href="/#how-it-works" onClick={close}>
-                      <ListOrderedIcon aria-hidden="true" />
-                      How it works
-                    </NavSheetLink>
-
-                    <div className="mt-auto flex flex-col gap-2 border-t border-border pt-3">
-                      <SignInButton mode="modal" forceRedirectUrl="/dashboard">
-                        <Button
-                          variant="outline"
-                          className="w-full"
-                          onClick={close}
-                        >
-                          Sign in
-                        </Button>
-                      </SignInButton>
-
-                      <div className="flex items-center justify-between gap-2 px-2.5">
-                        <span className="text-sm text-muted-foreground">
-                          Appearance
-                        </span>
-                        <ThemeToggle />
-                      </div>
-                    </div>
-                  </nav>
-                )}
-              </NavSheet>
-            </div>
           </Show>
 
           <Show when="signed-in">
