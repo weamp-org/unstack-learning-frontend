@@ -1,7 +1,10 @@
+import { LoadingState } from "@/components/loading-state";
+import { PageShell } from "@/components/page-shell";
+
 export default function Loading() {
   return (
-    <div className="flex flex-1 items-center justify-center">
-      <div className="border-border size-8 animate-spin rounded-full border-2 border-t-foreground" />
-    </div>
+    <PageShell width="narrow">
+      <LoadingState label="Loading…" />
+    </PageShell>
   );
 }
