@@ -19,7 +19,10 @@ import { MessagesCard } from "@/components/requests/messages-card";
 import { RequestStatusBadge } from "@/components/requests/status-badge";
 import { RequireRoles } from "@/components/require-roles";
 import { FormRequiredNote, RequiredMark } from "@/components/required-mark";
-import { SessionDetailsForm } from "@/components/session-form";
+import {
+  SessionDetailsForm,
+  type SessionDetailsInput,
+} from "@/components/session-form";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -68,10 +71,12 @@ const editRequestSchema = z.object({
     .min(1, "Give your request a topic.")
     .max(120, "Topic must be 120 characters or fewer."),
   level: levelSchema,
+  // Optional, matching creation: a request can rely on links or media alone.
+  // The backend rejects a blank details value, so an empty field is omitted
+  // from the PATCH payload (leaving any existing details unchanged).
   details: z
     .string()
     .trim()
-    .min(1, "Tell us a bit more about what you're stuck on.")
     .max(5000, "Details must be 5000 characters or fewer."),
   links: z
     .array(z.object({ url: z.string().url("Enter a valid URL.") }))
@@ -135,8 +140,13 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const acceptMutation = useMutation({
-    mutationFn: (input: { sessionUrl?: string; scheduledAt?: string }) =>
-      acceptHelpRequest(id, input),
+    // Accept has no clear semantics for session fields; an empty form field
+    // simply omits it so the session starts without a link/time.
+    mutationFn: (input: SessionDetailsInput) =>
+      acceptHelpRequest(id, {
+        sessionUrl: input.sessionUrl ?? undefined,
+        scheduledAt: input.scheduledAt ?? undefined,
+      }),
     onSuccess: () => {
       invalidate();
       setAcceptOpen(false);
@@ -156,8 +166,7 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
   });
 
   const updateSessionMutation = useMutation({
-    mutationFn: (input: { sessionUrl?: string; scheduledAt?: string }) =>
-      updateHelpSession(id, input),
+    mutationFn: (input: SessionDetailsInput) => updateHelpSession(id, input),
     onSuccess: () => {
       invalidate();
       setEditSessionOpen(false);
@@ -196,7 +205,8 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
         topic: values.topic,
         // An empty string clears the level server-side.
         level: values.level,
-        details: values.details,
+        // Omitting blank details keeps the PATCH valid; backend rejects "".
+        details: values.details.trim() || undefined,
         links: values.links,
       }),
     onSuccess: () => {
@@ -738,10 +748,11 @@ function EditRequestForm({
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>
-                Tell us more <RequiredMark />
-              </FieldLabel>
+              <FieldLabel>Tell us more</FieldLabel>
               <Textarea {...field} rows={5} aria-invalid={fieldState.invalid} />
+              <p className="text-muted-foreground text-sm">
+                Optional — add context if it helps.
+              </p>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
           )}

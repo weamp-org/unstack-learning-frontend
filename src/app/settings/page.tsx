@@ -5,6 +5,7 @@ import { LearnerDetailsForm } from "@/components/learner-details-form";
 import { PageHeader } from "@/components/page-header";
 import { PageShell } from "@/components/page-shell";
 import { PushToggle } from "@/components/push-toggle";
+import { RequireRoles } from "@/components/require-roles";
 import { TeacherIntroForm } from "@/components/teacher-intro-form";
 import { ThemeSetting } from "@/components/theme-setting";
 import {
@@ -22,34 +23,36 @@ export const metadata: Metadata = {
 
 export default function SettingsPage() {
   return (
-    <PageShell width="narrow">
-      <PageHeader
-        eyebrow="Account"
-        title="Settings"
-        description="Appearance and notification preferences for this device."
-      />
+    <RequireRoles roles={["STUDENT", "TEACHER", "ADMIN"]}>
+      <PageShell width="narrow">
+        <PageHeader
+          eyebrow="Account"
+          title="Settings"
+          description="Appearance and notification preferences for this device."
+        />
 
-      <TeacherIntroForm />
+        <TeacherIntroForm />
 
-      <LearnerDetailsForm />
+        <LearnerDetailsForm />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-semibold tracking-tight">
-            Appearance
-          </CardTitle>
-          <CardDescription>
-            Light, dark, or follow your system. Stored in this browser.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ThemeSetting />
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-semibold tracking-tight">
+              Appearance
+            </CardTitle>
+            <CardDescription>
+              Light, dark, or follow your system. Stored in this browser.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ThemeSetting />
+          </CardContent>
+        </Card>
 
-      <InstallPrompt />
+        <InstallPrompt />
 
-      <PushToggle />
-    </PageShell>
+        <PushToggle />
+      </PageShell>
+    </RequireRoles>
   );
 }

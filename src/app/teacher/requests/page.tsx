@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   BookOpenIcon,
+  CalendarCheckIcon,
   ImageIcon,
   InboxIcon,
   MicIcon,
@@ -17,6 +18,7 @@ import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
 import { PageHeader } from "@/components/page-header";
 import { PageShell } from "@/components/page-shell";
+import { RequestStatusBadge } from "@/components/requests/status-badge";
 import { RequireRoles } from "@/components/require-roles";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,8 +36,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatDate } from "@/lib/datetime";
-import { listRequestQueue } from "@/lib/requests";
+import { formatDate, formatRelativeDateTime } from "@/lib/datetime";
+import {
+  type HelpRequest,
+  listMyHelpRequests,
+  listRequestQueue,
+} from "@/lib/requests";
 import { getMyTeachingSubjects } from "@/lib/subjects";
 import { fetchCurrentUser } from "@/lib/users";
 
@@ -53,6 +59,7 @@ export default function TeacherRequestQueuePage() {
 function RequestQueue() {
   const [subjectId, setSubjectId] = useState("");
   const [query, setQuery] = useState("");
+  const [view, setView] = useState<"queue" | "teaching">("queue");
 
   // Same ["me"] entry RequireRoles filled, so this costs no extra request.
   const meQuery = useQuery({
@@ -65,6 +72,15 @@ function RequestQueue() {
   const queueQuery = useQuery({
     queryKey: ["requests", "queue"],
     queryFn: listRequestQueue,
+    retry: false,
+  });
+
+  // Requests where the caller is the assigned teacher. The same key/detail
+  // invalidation as the dashboard and `/requests/me`, so accepting, editing
+  // or closing a request refreshes this list too.
+  const mineQuery = useQuery({
+    queryKey: ["requests", "mine"],
+    queryFn: listMyHelpRequests,
     retry: false,
   });
 
@@ -113,6 +129,12 @@ function RequestQueue() {
     });
   }, [queueQuery.data, subjectId, query]);
 
+  const teachingRequests = useMemo(() => {
+    const meId = meQuery.data?.id;
+    if (!meId) return [];
+    return (mineQuery.data ?? []).filter((item) => item.teacherId === meId);
+  }, [mineQuery.data, meQuery.data?.id]);
+
   const queue = queueQuery.data ?? [];
   const hasNoSubjects =
     !isAdmin && teachingQuery.isSuccess && subjects.length === 0;
@@ -148,136 +170,263 @@ function RequestQueue() {
         }
       />
 
-      <div className="flex flex-col gap-2 sm:flex-row">
-        {subjectOptions.length > 1 ? (
-          <Select
-            value={subjectId || ALL_SUBJECTS}
-            onValueChange={(value) =>
-              setSubjectId(value === ALL_SUBJECTS ? "" : value)
-            }
-          >
-            <SelectTrigger
-              aria-label="Filter by subject"
-              className="w-full sm:w-56"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_SUBJECTS}>
-                All subjects ({queue.length})
-              </SelectItem>
-              {subjectOptions.map((option) => (
-                <SelectItem key={option.id} value={option.id}>
-                  {option.name} ({option.count})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : null}
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search topic, details, learner…"
-          aria-label="Search requests"
-        />
-      </div>
+      <fieldset
+        className="flex flex-wrap gap-2"
+        aria-label="Teaching requests view"
+      >
+        <Button
+          type="button"
+          size="sm"
+          variant={view === "queue" ? "default" : "outline"}
+          aria-pressed={view === "queue"}
+          onClick={() => setView("queue")}
+        >
+          Review queue
+          <span className="tabular-nums opacity-70">({queue.length})</span>
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={view === "teaching" ? "default" : "outline"}
+          aria-pressed={view === "teaching"}
+          onClick={() => setView("teaching")}
+        >
+          Your teaching
+          <span className="tabular-nums opacity-70">
+            ({teachingRequests.length})
+          </span>
+        </Button>
+      </fieldset>
 
-      {queueQuery.isPending ? (
-        <LoadingState label="Loading queue…" />
-      ) : queueQuery.isError ? (
-        <ErrorState
-          description="Couldn't load the queue."
-          action={
-            <Button variant="outline" onClick={() => queueQuery.refetch()}>
-              Try again
-            </Button>
-          }
-        />
-      ) : hasNoSubjects ? (
-        <EmptyState
-          icon={BookOpenIcon}
-          title="No subjects picked yet"
-          description="You haven't picked subjects yet. Requests only appear for subjects you teach."
-          action={
-            <Button variant="outline" asChild>
-              <Link href="/teacher/subjects">Choose your subjects</Link>
-            </Button>
-          }
-        />
-      ) : queue.length === 0 ? (
-        <EmptyState
-          icon={InboxIcon}
-          title="Queue is clear"
-          description={
-            isAdmin
-              ? "No open requests right now."
-              : subjectNames.length > 0 && subjectNames.length <= 3
-                ? `Nothing open in ${subjectNames.join(", ")} right now.`
-                : "Nothing open in your subjects right now."
-          }
-        />
-      ) : items.length === 0 ? (
-        <EmptyState
-          icon={SearchIcon}
-          title="No requests match these filters"
-          action={
-            <Button variant="outline" onClick={clearFilters}>
-              Clear filters
-            </Button>
-          }
+      {view === "teaching" ? (
+        <TeachingRequestsList
+          query={mineQuery}
+          requests={teachingRequests}
+          onShowQueue={() => setView("queue")}
         />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {items.map((item) => (
-            <li key={item.id}>
-              <Link
-                href={`/requests/${item.id}`}
-                className="block rounded-xl outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+        <>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {subjectOptions.length > 1 ? (
+              <Select
+                value={subjectId || ALL_SUBJECTS}
+                onValueChange={(value) =>
+                  setSubjectId(value === ALL_SUBJECTS ? "" : value)
+                }
               >
-                <Card className="h-full transition-colors hover:bg-muted/40">
-                  <CardHeader>
-                    <CardTitle className="min-w-0 break-words">
-                      {item.topic}
-                    </CardTitle>
-                    <CardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span>
-                        {item.subject.name} · {item.learner?.name ?? "Learner"}{" "}
-                        · {formatDate(item.createdAt)}
-                      </span>
-                      <AttachmentSummary media={item.media} />
-                      {item.hasTeacher === false ? (
-                        <span className="inline-flex items-center rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
-                          No teacher for this subject
-                        </span>
-                      ) : null}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-3">
-                    {item.details ? (
-                      <p className="whitespace-pre-wrap break-words text-sm">
-                        {item.details}
-                      </p>
-                    ) : null}
-                    {item.links.length > 0 ? (
-                      <div className="flex flex-col gap-1">
-                        {item.links.map((link) => (
-                          <span
-                            key={link.id}
-                            className="break-all text-sm font-medium underline underline-offset-4"
-                          >
-                            {link.url}
+                <SelectTrigger
+                  aria-label="Filter by subject"
+                  className="w-full sm:w-56"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_SUBJECTS}>
+                    All subjects ({queue.length})
+                  </SelectItem>
+                  {subjectOptions.map((option) => (
+                    <SelectItem key={option.id} value={option.id}>
+                      {option.name} ({option.count})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : null}
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search topic, details, learner…"
+              aria-label="Search requests"
+            />
+          </div>
+
+          {queueQuery.isPending ? (
+            <LoadingState label="Loading queue…" />
+          ) : queueQuery.isError ? (
+            <ErrorState
+              description="Couldn't load the queue."
+              action={
+                <Button variant="outline" onClick={() => queueQuery.refetch()}>
+                  Try again
+                </Button>
+              }
+            />
+          ) : hasNoSubjects ? (
+            <EmptyState
+              icon={BookOpenIcon}
+              title="No subjects picked yet"
+              description="You haven't picked subjects yet. Requests only appear for subjects you teach."
+              action={
+                <Button variant="outline" asChild>
+                  <Link href="/teacher/subjects">Choose your subjects</Link>
+                </Button>
+              }
+            />
+          ) : queue.length === 0 ? (
+            <EmptyState
+              icon={InboxIcon}
+              title="Queue is clear"
+              description={
+                isAdmin
+                  ? "No open requests right now."
+                  : subjectNames.length > 0 && subjectNames.length <= 3
+                    ? `Nothing open in ${subjectNames.join(", ")} right now.`
+                    : "Nothing open in your subjects right now."
+              }
+            />
+          ) : items.length === 0 ? (
+            <EmptyState
+              icon={SearchIcon}
+              title="No requests match these filters"
+              action={
+                <Button variant="outline" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              }
+            />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={`/requests/${item.id}`}
+                    className="block rounded-xl outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <Card className="h-full transition-colors hover:bg-muted/40">
+                      <CardHeader>
+                        <CardTitle className="min-w-0 break-words">
+                          {item.topic}
+                        </CardTitle>
+                        <CardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span>
+                            {item.subject.name} ·{" "}
+                            {item.learner?.name ?? "Learner"} ·{" "}
+                            {formatDate(item.createdAt)}
                           </span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </CardContent>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                          <AttachmentSummary media={item.media} />
+                          {item.hasTeacher === false ? (
+                            <span className="inline-flex items-center rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
+                              No teacher for this subject
+                            </span>
+                          ) : null}
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="flex flex-col gap-3">
+                        {item.details ? (
+                          <p className="whitespace-pre-wrap break-words text-sm">
+                            {item.details}
+                          </p>
+                        ) : null}
+                        {item.links.length > 0 ? (
+                          <div className="flex flex-col gap-1">
+                            {item.links.map((link) => (
+                              <span
+                                key={link.id}
+                                className="break-all text-sm font-medium underline underline-offset-4"
+                              >
+                                {link.url}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
+                      </CardContent>
+                    </Card>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </PageShell>
+  );
+}
+
+function TeachingRequestsList({
+  query,
+  requests,
+  onShowQueue,
+}: {
+  query: {
+    isPending: boolean;
+    isError: boolean;
+    refetch: () => unknown;
+  };
+  requests: HelpRequest[];
+  onShowQueue: () => void;
+}) {
+  if (query.isPending) return <LoadingState label="Loading your teaching…" />;
+  if (query.isError) {
+    return (
+      <ErrorState
+        description="Couldn't load your accepted requests."
+        action={
+          <Button variant="outline" onClick={() => void query.refetch()}>
+            Try again
+          </Button>
+        }
+      />
+    );
+  }
+  if (requests.length === 0) {
+    return (
+      <EmptyState
+        icon={CalendarCheckIcon}
+        title="No accepted requests yet"
+        description="When you accept a request, it appears here with its session details so you can get back to it."
+        action={
+          <Button variant="outline" onClick={onShowQueue}>
+            Back to review queue
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
+    <ul className="flex flex-col gap-3">
+      {requests.map((item) => (
+        <li key={item.id}>
+          <Link
+            href={`/requests/${item.id}`}
+            className="block rounded-xl outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Card className="h-full transition-colors hover:bg-muted/40">
+              <CardHeader>
+                <div className="flex items-start justify-between gap-2">
+                  <CardTitle className="min-w-0 break-words">
+                    {item.topic}
+                  </CardTitle>
+                  <span className="shrink-0">
+                    <RequestStatusBadge status={item.status} />
+                  </span>
+                </div>
+                <CardDescription>
+                  {item.subject.name} · {item.learner?.name ?? "Learner"} ·{" "}
+                  {formatDate(item.createdAt)}
+                  {item.session?.scheduledAt
+                    ? ` · ${formatRelativeDateTime(item.session.scheduledAt)}`
+                    : ""}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                {item.session?.sessionUrl ? (
+                  <span className="font-medium text-primary">
+                    Session link added
+                  </span>
+                ) : null}
+                {!item.session?.sessionUrl && !item.session?.scheduledAt ? (
+                  <span className="text-muted-foreground">
+                    No session details yet — open the request to add a link or
+                    time.
+                  </span>
+                ) : null}
+              </CardContent>
+            </Card>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -1,5 +1,6 @@
 import { LibraryIcon } from "lucide-react";
 import Link from "next/link";
+import { connection } from "next/server";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,14 +24,19 @@ async function getLandingSubjects(): Promise<Subject[] | null> {
   const baseURL =
     process.env.NEXT_PUBLIC_BACKEND_BASE_URL ?? "http://localhost:3000/api/v1";
   try {
+    // Bound the render-time fetch so a cold or unreachable backend cannot
+    // stall `next build` / ISR for the full platform timeout.
     const response = await fetch(`${baseURL}/subjects`, {
       next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) return null;
     return (await response.json()) as Subject[];
   } catch {
-    // Backend unreachable at render time: hide the section rather than break
-    // the landing page over a strip below the fold.
+    // Backend unreachable or slow: hide the section rather than break the
+    // landing page. Wait for a real request so the missing strip isn't baked
+    // into the prerendered home page while the backend is down.
+    await connection();
     return null;
   }
 }

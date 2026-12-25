@@ -33,12 +33,18 @@ const sessionDetailsSchema = z
 
 export type SessionDetailsValues = z.infer<typeof sessionDetailsSchema>;
 
+export interface SessionDetailsInput {
+  /** `null` clears the stored value on PATCH; omitted fields stay unchanged. */
+  sessionUrl?: string | null;
+  scheduledAt?: string | null;
+}
+
 interface SessionDetailsFormProps {
   defaultValues: SessionDetailsValues;
   submitLabel: string;
   submitting: boolean;
   onCancel: () => void;
-  onSubmit: (values: { sessionUrl?: string; scheduledAt?: string }) => void;
+  onSubmit: (values: SessionDetailsInput) => void;
 }
 
 export function SessionDetailsForm({
@@ -65,11 +71,11 @@ export function SessionDetailsForm({
             sessionUrl:
               values.sessionUrl && values.sessionUrl !== ""
                 ? values.sessionUrl
-                : undefined,
+                : null,
             scheduledAt:
               at !== null && !Number.isNaN(at.getTime())
                 ? at.toISOString()
-                : undefined,
+                : null,
           });
         })}
         className="flex flex-col gap-4"

@@ -232,7 +232,7 @@ export type FeedbackFormValues = z.infer<typeof feedbackFormSchema>;
 
 export async function updateHelpSession(
   id: string,
-  input: { sessionUrl?: string; scheduledAt?: string },
+  input: { sessionUrl?: string | null; scheduledAt?: string | null },
 ): Promise<HelpRequest> {
   const { data } = await api.patch<HelpRequest>(
     `/requests/${id}/session`,

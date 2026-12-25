@@ -23,16 +23,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  type AvailabilityWindowInput,
   availabilityErrorMessage,
-  createAvailability,
   createOverride,
-  deleteAvailability,
   deleteOverride,
   formatDuration,
+  isValidTime,
   listMyAvailability,
   listMyOverrides,
   minutesBetween,
   overrideErrorMessage,
+  replaceMyAvailability,
   WEEKDAYS,
 } from "@/lib/availability";
 import { formatWeekdayDate } from "@/lib/datetime";
@@ -62,6 +63,42 @@ function sameWindows(a: DraftWindow[], b: DraftWindow[]): boolean {
   });
 }
 
+/**
+ * Client-side guard before the atomic replace. The backend validates the same
+ * rules, but catching them here keeps invalid drafts from round-tripping and
+ * names the day and window that need attention.
+ */
+function validateDraft(draft: DraftWeek): string | null {
+  for (const day of WEEKDAYS) {
+    const ranges: { start: string; end: string }[] = [];
+    for (const window of draft[day.value]) {
+      if (!window.start || !window.end) {
+        return `${day.label}: add both a start and end time.`;
+      }
+      if (!isValidTime(window.start) || !isValidTime(window.end)) {
+        return `${day.label}: use 24-hour HH:MM times.`;
+      }
+      if (window.end <= window.start) {
+        return `${day.label}: end time must be after start time.`;
+      }
+      ranges.push({ start: window.start, end: window.end });
+    }
+    ranges.sort((a, b) => a.start.localeCompare(b.start));
+    let maxEnd = "";
+    let maxWindow: { start: string; end: string } | null = null;
+    for (const range of ranges) {
+      if (maxEnd && range.start < maxEnd && maxWindow) {
+        return `${day.label}: ${maxWindow.start}–${maxWindow.end} overlaps ${range.start}–${range.end}.`;
+      }
+      if (range.end > maxEnd) {
+        maxEnd = range.end;
+        maxWindow = range;
+      }
+    }
+  }
+  return null;
+}
+
 export default function TeacherAvailabilityPage() {
   return (
     <RequireRoles roles={["TEACHER", "ADMIN"]}>
@@ -81,22 +118,8 @@ function AvailabilityManager() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: async (plan: {
-      deletes: string[];
-      creates: { weekday: number; start: string; end: string }[];
-    }) => {
-      // Deletes first: an edited row would otherwise overlap its old self.
-      await Promise.all(plan.deletes.map((id) => deleteAvailability(id)));
-      await Promise.all(
-        plan.creates.map((window) =>
-          createAvailability({
-            weekday: window.weekday,
-            startTime: window.start,
-            endTime: window.end,
-          }),
-        ),
-      );
-    },
+    mutationFn: (windows: AvailabilityWindowInput[]) =>
+      replaceMyAvailability(windows),
     onSuccess: async () => {
       // Wait for the fresh windows before dropping the draft; otherwise the
       // UI would briefly fall back to the stale server snapshot.
@@ -184,42 +207,19 @@ function AvailabilityManager() {
 
   function handleSave() {
     if (draft === null) return;
-    const deletes: string[] = [];
-    const creates: { weekday: number; start: string; end: string }[] = [];
-    for (const day of WEEKDAYS) {
-      const before = new Map(
-        server[day.value].map((window) => [window.id, window]),
-      );
-      for (const window of draft[day.value]) {
-        if (window.id === null) {
-          creates.push({
-            weekday: day.value,
-            start: window.start,
-            end: window.end,
-          });
-        } else {
-          const original = before.get(window.id);
-          if (
-            original === undefined ||
-            original.start !== window.start ||
-            original.end !== window.end
-          ) {
-            // No PATCH endpoint: edited rows go through delete + recreate.
-            if (window.id !== null) deletes.push(window.id);
-            creates.push({
-              weekday: day.value,
-              start: window.start,
-              end: window.end,
-            });
-          }
-          if (original !== undefined) before.delete(window.id);
-        }
-      }
-      for (const removed of before.values()) {
-        if (removed.id !== null) deletes.push(removed.id);
-      }
+    const error = validateDraft(draft);
+    if (error) {
+      errorToast(error);
+      return;
     }
-    saveMutation.mutate({ deletes, creates });
+    const windows = WEEKDAYS.flatMap((day) =>
+      draft[day.value].map((window) => ({
+        weekday: day.value,
+        startTime: window.start,
+        endTime: window.end,
+      })),
+    );
+    saveMutation.mutate(windows);
   }
 
   return (

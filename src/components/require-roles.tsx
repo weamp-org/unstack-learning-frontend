@@ -1,9 +1,11 @@
 "use client";
 
+import { SignInButton, SignUpButton } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { ShieldAlertIcon } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { EmptyState } from "@/components/empty-state";
 import { LoadingState } from "@/components/loading-state";
@@ -24,6 +26,7 @@ export function RequireRoles({
   roles: UserRole[];
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
   const meQuery = useQuery({
     queryKey: ["me"],
     queryFn: fetchCurrentUser,
@@ -60,7 +63,17 @@ export function RequireRoles({
           }
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button asChild>
+              {isSignedOut ? (
+                <>
+                  <SignInButton mode="modal" forceRedirectUrl={pathname}>
+                    <Button>Sign in</Button>
+                  </SignInButton>
+                  <SignUpButton mode="modal" forceRedirectUrl={pathname}>
+                    <Button variant="outline">Sign up</Button>
+                  </SignUpButton>
+                </>
+              ) : null}
+              <Button asChild variant={isSignedOut ? "ghost" : "default"}>
                 <Link href="/">Go home</Link>
               </Button>
               {meQuery.isError && !isSignedOut ? (

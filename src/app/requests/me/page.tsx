@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { formatDate, formatRelativeDateTime } from "@/lib/datetime";
 import { listMyHelpRequests } from "@/lib/requests";
+import { fetchCurrentUser } from "@/lib/users";
 
 const ALL_SUBJECTS = "all";
 const STATUSES: RequestStatus[] = ["OPEN", "ACCEPTED", "CLOSED"];
@@ -67,6 +68,15 @@ function MyRequests() {
     queryFn: listMyHelpRequests,
     retry: false,
   });
+
+  // Same ["me"] entry RequireRoles filled; lets a teacher's own taught
+  // requests read as "You accepted this" instead of repeating their name.
+  const meQuery = useQuery({
+    queryKey: ["me"],
+    queryFn: fetchCurrentUser,
+    retry: false,
+  });
+  const meId = meQuery.data?.id;
 
   const requests = useMemo(
     () => requestsQuery.data ?? [],
@@ -247,36 +257,51 @@ function MyRequests() {
         />
       ) : (
         <ul className="flex flex-col gap-3">
-          {visible.map((item) => (
-            <li key={item.id}>
-              <Link
-                href={`/requests/${item.id}`}
-                className="block rounded-xl outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <Card className="h-full transition-colors hover:bg-muted/40">
-                  <CardHeader>
-                    <div className="flex items-start justify-between gap-2">
-                      <CardTitle className="min-w-0 break-words">
-                        {item.topic}
-                      </CardTitle>
-                      <span className="shrink-0">
-                        <RequestStatusBadge status={item.status} />
-                      </span>
-                    </div>
-                    <CardDescription>
-                      {item.subject.name} · {formatDate(item.createdAt)}
-                      {item.status === "ACCEPTED"
-                        ? ` · Accepted${item.teacher?.name ? ` by ${item.teacher.name}` : ""}${item.session?.scheduledAt ? ` · ${formatRelativeDateTime(item.session.scheduledAt)}` : ""}`
-                        : ""}
-                      {item.feedback
-                        ? ` · Rated ${item.feedback.rating}/5`
-                        : ""}
-                    </CardDescription>
-                  </CardHeader>
-                </Card>
-              </Link>
-            </li>
-          ))}
+          {visible.map((item) => {
+            const taughtByMe = meId !== undefined && item.teacherId === meId;
+            return (
+              <li key={item.id}>
+                <Link
+                  href={`/requests/${item.id}`}
+                  className="block rounded-xl outline-none transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <Card className="h-full transition-colors hover:bg-muted/40">
+                    <CardHeader>
+                      <div className="flex items-start justify-between gap-2">
+                        <CardTitle className="min-w-0 break-words">
+                          {item.topic}
+                        </CardTitle>
+                        <span className="shrink-0">
+                          <RequestStatusBadge status={item.status} />
+                        </span>
+                      </div>
+                      <CardDescription>
+                        {item.subject.name} · {formatDate(item.createdAt)}
+                        {item.status === "ACCEPTED"
+                          ? ` · ${
+                              taughtByMe
+                                ? "You accepted this"
+                                : `Accepted${
+                                    item.teacher?.name
+                                      ? ` by ${item.teacher.name}`
+                                      : ""
+                                  }`
+                            }${
+                              item.session?.scheduledAt
+                                ? ` · ${formatRelativeDateTime(item.session.scheduledAt)}`
+                                : ""
+                            }`
+                          : ""}
+                        {item.feedback
+                          ? ` · Rated ${item.feedback.rating}/5`
+                          : ""}
+                      </CardDescription>
+                    </CardHeader>
+                  </Card>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </PageShell>

@@ -20,7 +20,7 @@ const headingClass =
 export default function PrivacyPage() {
   return (
     <PageShell width="narrow">
-      <PageHeader title={TITLE} description="Last updated: October 21, 2026" />
+      <PageHeader title={TITLE} description="Last updated: December 25, 2026" />
 
       <article className="space-y-10">
         <div className="space-y-3">
@@ -49,7 +49,13 @@ export default function PrivacyPage() {
             </p>
             <p className="leading-relaxed">
               Unstack Learning keeps a local user record with your name, email
-              address, role (student, teacher, or admin), and account dates.
+              address, role (student, teacher, or admin), optional school, and
+              account dates.
+            </p>
+            <p className="leading-relaxed">
+              You can optionally add your school to your learner details. It is
+              visible only to the teacher assigned to your request and to
+              admins; it is never shown publicly.
             </p>
           </div>
 
@@ -61,6 +67,23 @@ export default function PrivacyPage() {
               When you request help, we store the subject, topic, details, and
               any links you add, plus the session arrangement (meeting link and
               time), acceptance and closure records, and any feedback you leave.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <h3 className="font-heading font-semibold tracking-tight">
+              Photos, voice notes, and messages
+            </h3>
+            <p className="leading-relaxed">
+              Photos and voice notes you attach to a request are stored in a
+              private Cloudflare R2 bucket. They are served through short-lived
+              links and are visible only to the teacher assigned to the request
+              and to admins; they are not public.
+            </p>
+            <p className="leading-relaxed">
+              Each request can include a private message thread between the
+              learner, the assigned teacher, and admins. Messages are stored
+              with the request so both sides can follow up.
             </p>
           </div>
 

@@ -23,6 +23,10 @@ export const WEEKDAYS = [
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
+export function isValidTime(value: string): boolean {
+  return TIME_PATTERN.test(value);
+}
+
 export const availabilityFormSchema = z
   .object({
     weekday: z.coerce.number().min(0).max(6),
@@ -43,30 +47,34 @@ export async function listMyAvailability(): Promise<AvailabilityWindow[]> {
   return data;
 }
 
-export async function createAvailability(input: {
+export type AvailabilityWindowInput = {
   weekday: number;
   startTime: string;
   endTime: string;
   timezone?: string;
-}): Promise<AvailabilityWindow> {
-  const { data } = await api.post<AvailabilityWindow>(
+};
+
+/**
+ * Atomically replace the teacher's weekly availability with `windows`.
+ * The backend validates times/overlaps in a single transaction, so a partial
+ * failure can never leave the schedule half-saved.
+ */
+export async function replaceMyAvailability(
+  windows: AvailabilityWindowInput[],
+): Promise<AvailabilityWindow[]> {
+  const { data } = await api.put<AvailabilityWindow[]>(
     "/teachers/me/availability",
     {
-      ...input,
-      timezone:
-        input.timezone?.trim() === "" || input.timezone === undefined
-          ? undefined
-          : input.timezone.trim(),
+      windows: windows.map((window) => ({
+        weekday: window.weekday,
+        startTime: window.startTime,
+        endTime: window.endTime,
+        timezone:
+          window.timezone?.trim() === "" || window.timezone === undefined
+            ? undefined
+            : window.timezone.trim(),
+      })),
     },
-  );
-  return data;
-}
-
-export async function deleteAvailability(
-  id: string,
-): Promise<AvailabilityWindow> {
-  const { data } = await api.delete<AvailabilityWindow>(
-    `/teachers/me/availability/${id}`,
   );
   return data;
 }
