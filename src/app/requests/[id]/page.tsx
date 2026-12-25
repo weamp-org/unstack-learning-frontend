@@ -270,6 +270,7 @@ function Detail({ params }: { params: Promise<{ id: string }> }) {
       (row) => row.subjectId === request.subjectId,
     );
   const canAct =
+    !isOwner &&
     request.status === "OPEN" &&
     (role === "ADMIN" || (role === "TEACHER" && holdsSubject));
   const canClose =
