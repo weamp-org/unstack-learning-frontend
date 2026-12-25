@@ -43,14 +43,7 @@ export function HeroSection() {
         </div>
       </div>
 
-      <div className="relative mx-auto w-full max-w-sm sm:max-w-md lg:max-w-none">
-        {/* The illustration is transparent, so a tinted panel behind it reads as
-            part of the drawing rather than a box around it. It bleeds past the
-            image box so the drawing's own margins clear the panel edge. */}
-        <div
-          aria-hidden="true"
-          className="absolute -inset-x-2 -inset-y-3 rounded-3xl bg-primary/5 ring-1 ring-primary/15 dark:bg-primary/10"
-        />
+      <div className="mx-auto w-full max-w-sm sm:max-w-md lg:max-w-none">
         <Image
           src="/hero-from-confusion-to-clarity.png"
           alt="Illustration of a learner going from confusion to clarity with books and a laptop"
@@ -58,7 +51,7 @@ export function HeroSection() {
           height={1024}
           priority
           sizes="(max-width: 639px) min(100vw, 24rem), (max-width: 1023px) 28rem, 26rem"
-          className="relative h-auto w-full"
+          className="h-auto w-full"
         />
       </div>
     </section>
