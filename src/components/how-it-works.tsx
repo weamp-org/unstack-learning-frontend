@@ -1,5 +1,3 @@
-import { InfoIcon } from "lucide-react";
-
 import {
   Card,
   CardDescription,
@@ -12,19 +10,19 @@ const STEPS = [
     number: "01",
     title: "Tell us where you're stuck.",
     description:
-      "Pick a subject, add a topic, describe the problem and what you've tried, and attach anything that helps explain it.",
+      "Pick a subject, add a topic, and describe the problem and what you've tried. Attach anything that helps explain it, like an image or voice recording.",
   },
   {
     number: "02",
-    title: "A teacher picks it up.",
+    title: "A teacher accepts it.",
     description:
-      "Teachers who are available are notified first. One accepts and proposes a meeting link and time. You hear about every update.",
+      "Your request goes to the teachers for that subject. One accepts it and proposes a link and time. You hear about every update.",
   },
   {
     number: "03",
     title: "Work through it live.",
     description:
-      "Meet your teacher live and work through it together. Ask questions until it clicks, so you can continue on your own. Afterwards, a quick rating helps teachers improve.",
+      "Meet your teacher live and work through the problem together. Ask questions until you understand, so you can continue learning on your own.",
   },
 ] as const;
 
@@ -83,18 +81,6 @@ export function HowItWorksSection() {
             </li>
           ))}
         </ol>
-
-        <p className="mt-8 flex items-start gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground sm:px-5">
-          <InfoIcon
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-primary"
-          />
-          <span>
-            If nobody&apos;s free right away, your request stays open and
-            reaches more teachers. You can edit it while it&apos;s open or close
-            it anytime.
-          </span>
-        </p>
       </div>
     </section>
   );
