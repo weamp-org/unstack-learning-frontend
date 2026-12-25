@@ -1,7 +1,5 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-
-const isLandingPage = createRouteMatcher(["/"]);
 
 /**
  * Clerk parses the session here; the only enforcement this file does is the
@@ -17,7 +15,7 @@ const isLandingPage = createRouteMatcher(["/"]);
  * itself, the same way every other page in this app does.
  */
 export default clerkMiddleware(async (auth, request) => {
-  if (isLandingPage(request)) {
+  if (request.nextUrl.pathname === "/") {
     const { userId } = await auth();
     if (userId) {
       return NextResponse.redirect(new URL("/dashboard", request.url));
