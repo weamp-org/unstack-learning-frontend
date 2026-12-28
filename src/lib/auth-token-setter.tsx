@@ -2,17 +2,17 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useEffect } from "react";
-import { setupAuthInterceptor, teardownAuthInterceptor } from "@/lib/api";
+import { setAuthTokenGetter } from "@/lib/api";
 
 export function AuthTokenSetter({ children }: { children: React.ReactNode }) {
   const { getToken } = useAuth();
 
-  useEffect(() => {
-    setupAuthInterceptor(getToken);
+  // Update the getter before children render and start queries, so a fresh
+  // mount after an account switch already has the new token getter.
+  setAuthTokenGetter(getToken);
 
-    return () => {
-      teardownAuthInterceptor();
-    };
+  useEffect(() => {
+    setAuthTokenGetter(getToken);
   }, [getToken]);
 
   return <>{children}</>;
