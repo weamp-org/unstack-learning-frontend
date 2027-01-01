@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
+import { InstallDashboardCard } from "@/components/install-dashboard-card";
 import { LoadingState } from "@/components/loading-state";
 import { PageHeader } from "@/components/page-header";
 import { PageShell } from "@/components/page-shell";
@@ -86,6 +87,9 @@ function Dashboard() {
         title={`Welcome back${firstName ? `, ${firstName}` : ""}.`}
         description={me ? ROLE_DESCRIPTION[me.role] : undefined}
       />
+
+      {/* iOS only, uninstalled and not dismissed; renders nothing elsewhere. */}
+      <InstallDashboardCard />
 
       {meQuery.isPending ? (
         <LoadingState label="Loading your dashboard…" />

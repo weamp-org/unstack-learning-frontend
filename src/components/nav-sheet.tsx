@@ -92,6 +92,10 @@ export function NavSheet({
   );
 }
 
+/** Shared by links and action buttons so the drawer's rows stay uniform. */
+const rowClass =
+  "flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
+
 type NavSheetLinkProps = React.ComponentProps<typeof Link> & {
   /** Marks the current route for assistive tech and paints the active row. */
   active?: boolean;
@@ -111,10 +115,21 @@ export function NavSheetLink({
     <Link
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+        rowClass,
+        "aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground",
         className,
       )}
       {...props}
     />
+  );
+}
+
+/** An in-drawer action that does not navigate, styled like a nav row. */
+export function NavSheetButton({
+  className,
+  ...props
+}: React.ComponentProps<"button">) {
+  return (
+    <button type="button" className={cn(rowClass, className)} {...props} />
   );
 }
