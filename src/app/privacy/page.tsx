@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/page-header";
 import { PageShell } from "@/components/page-shell";
+import { WeampLink } from "@/components/weamp-link";
 import { publicPageMetadata } from "@/lib/seo";
 
 const TITLE = "Privacy Policy";
@@ -26,8 +27,10 @@ export default function PrivacyPage() {
         <div className="space-y-3">
           <p className="leading-relaxed">
             Unstack Learning is a free academic-help initiative operated by{" "}
-            <strong>WeAMP</strong> that connects learners with teachers for live
-            help sessions.
+            <strong>
+              <WeampLink className="text-lg leading-none hover:underline" />
+            </strong>{" "}
+            that connects learners with teachers for live help sessions.
           </p>
           <p className="leading-relaxed">
             This is a starting policy covering what we collect today. It will
