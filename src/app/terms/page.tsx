@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/page-header";
 import { PageShell } from "@/components/page-shell";
+import { WeampLink } from "@/components/weamp-link";
 import { publicPageMetadata } from "@/lib/seo";
 
 const TITLE = "Terms of Service";
@@ -25,8 +26,11 @@ export default function TermsPage() {
       <article className="space-y-10">
         <p className="leading-relaxed">
           Unstack Learning is a free academic-help initiative operated by{" "}
-          <strong>WeAMP</strong>. By using it, you agree to these starting
-          terms. They will grow as the product does.
+          <strong>
+            <WeampLink className="text-lg leading-none hover:underline" />
+          </strong>
+          . By using it, you agree to these starting terms. They will grow as
+          the product does.
         </p>
 
         <section className="space-y-3">

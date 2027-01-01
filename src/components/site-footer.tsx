@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { LogoMark } from "@/components/logo-mark";
-import { SITE_NAME, SITE_TAGLINE, WEAMP_URL } from "@/lib/site";
+import { WeampLink } from "@/components/weamp-link";
+import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 
 /**
  * The in-app page, which links to each repo's own contributor graph. A link
@@ -79,17 +80,7 @@ export function SiteFooter() {
           </p>
 
           <p>
-            Built by{" "}
-            <a
-              href={WEAMP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-weamp text-base font-normal hover:text-foreground"
-            >
-              WeAMP
-              {/* The only link that leaves the site, so the only one to say so. */}
-              <span className="sr-only"> (opens in new tab)</span>
-            </a>{" "}
+            Built by <WeampLink className="text-base hover:text-foreground" />{" "}
             and{" "}
             <Link href={CONTRIBUTORS_PATH} className="hover:text-foreground">
               open-source contributors
