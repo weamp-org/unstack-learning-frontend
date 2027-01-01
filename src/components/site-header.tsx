@@ -12,6 +12,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { HeaderMenu } from "@/components/header-menu";
+import { InstallHeaderButton } from "@/components/install-header-button";
 import { LogoMark } from "@/components/logo-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -86,6 +87,7 @@ export function SiteHeader() {
             wrapping. Appearance lives in settings once you are signed in.
           */}
           <Show when="signed-out">
+            <InstallHeaderButton />
             <ThemeToggle />
 
             {/*
@@ -113,6 +115,11 @@ export function SiteHeader() {
           </Show>
 
           <Show when="signed-in">
+            {/* Below 360px the wordmark, CTA, menu, and avatar already fill
+                the bar, so the icon only shows once there is room; the phone
+                nav sheet carries an "Install app" row at every width. */}
+            <InstallHeaderButton className="hidden min-[360px]:inline-flex" />
+
             <Button asChild size="sm">
               {isTeacherLike ? (
                 <Link href="/teacher/requests">

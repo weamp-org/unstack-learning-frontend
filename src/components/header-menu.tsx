@@ -7,6 +7,7 @@ import {
   BookOpenIcon,
   CalendarDaysIcon,
   ClipboardListIcon,
+  DownloadIcon,
   HandHelpingIcon,
   HouseIcon,
   InboxIcon,
@@ -21,7 +22,8 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { NavSheet, NavSheetLink } from "@/components/nav-sheet";
+import { InstallGuideDialog } from "@/components/install-guide-dialog";
+import { NavSheet, NavSheetButton, NavSheetLink } from "@/components/nav-sheet";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -31,6 +33,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useInstallAction } from "@/hooks/use-install-action";
+import { useInstallState } from "@/hooks/use-install-state";
 import { unreadNotificationsCount } from "@/lib/notifications";
 import { fetchCurrentUser } from "@/lib/users";
 
@@ -177,6 +181,9 @@ function SheetGroup({
 export function HeaderMenu() {
   const { isSignedIn } = useUser();
   const pathname = usePathname();
+  const { clientReady, standalone } = useInstallState();
+  const { guideOpen, setGuideOpen, installing, startInstall } =
+    useInstallAction();
 
   // Same ["me"] key the pages use, so this shares the cache instead of
   // firing its own copy of GET /users/me.
@@ -308,9 +315,26 @@ export function HeaderMenu() {
                 />
               ) : null}
 
-              {/* Pinned to the bottom: the one destination that is about the
-                  account rather than the work. */}
-              <div className="mt-auto border-t border-border pt-2">
+              {/* Pinned to the bottom: the install row plus the one
+                  destination that is about the account rather than the work. */}
+              <div className="mt-auto flex flex-col gap-1 border-t border-border pt-2">
+                {clientReady && !standalone ? (
+                  // The sheet is the phone nav; this labeled row is the
+                  // install entry point on every phone width, including below
+                  // 360px where the header's install icon is hidden. Closing
+                  // the sheet first lets the guide dialog mount cleanly.
+                  <NavSheetButton
+                    disabled={installing}
+                    onClick={() => {
+                      close();
+                      void startInstall();
+                    }}
+                  >
+                    <DownloadIcon aria-hidden="true" />
+                    Install app
+                  </NavSheetButton>
+                ) : null}
+
                 <NavSheetLink
                   href={SETTINGS_ITEM.href}
                   active={pathname === SETTINGS_ITEM.href}
@@ -324,6 +348,10 @@ export function HeaderMenu() {
           )}
         </NavSheet>
       </div>
+
+      {/* Outside the sheet so it survives the sheet unmounting when the row
+          closes the drawer and opens the guide. */}
+      <InstallGuideDialog open={guideOpen} onOpenChange={setGuideOpen} />
     </>
   );
 }

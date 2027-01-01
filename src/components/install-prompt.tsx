@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -11,60 +11,34 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useInstallState } from "@/hooks/use-install-state";
 import {
-  canPromptInstall,
-  isIos,
-  isStandalone,
+  dismissInstall,
+  isInstallDismissed,
   promptInstall,
-  subscribeInstallPrompt,
 } from "@/lib/install";
-
-const DISMISS_KEY = "install-prompt-dismissed";
+import { IOS_INSTALL_HINT } from "@/lib/install-guide";
 
 /**
  * Install affordance for Settings. Chromium browsers get a native install
  * button (from the captured `beforeinstallprompt` event); iOS gets the Share
- * menu instructions, since Safari has no install prompt API.
+ * menu instructions, since Safari has no install prompt API. Other browsers
+ * find the install steps in the header's guide dialog.
  */
 export function InstallPrompt() {
-  const canInstall = useSyncExternalStore(
-    subscribeInstallPrompt,
-    canPromptInstall,
-    () => false,
-  );
-  const [clientReady, setClientReady] = useState(false);
-  const [standalone, setStandalone] = useState(false);
-  const [ios, setIos] = useState(false);
+  const { clientReady, canPrompt, ios, standalone } = useInstallState();
   const [dismissed, setDismissed] = useState(true);
   const [installing, setInstalling] = useState(false);
 
   useEffect(() => {
-    setClientReady(true);
-    setStandalone(isStandalone());
-    setIos(isIos());
-    try {
-      setDismissed(window.localStorage.getItem(DISMISS_KEY) === "1");
-    } catch {
-      setDismissed(false);
-    }
-
-    const media = window.matchMedia("(display-mode: standalone)");
-    const onChange = () => setStandalone(isStandalone());
-    media.addEventListener("change", onChange);
-    window.addEventListener("appinstalled", onChange);
-    return () => {
-      media.removeEventListener("change", onChange);
-      window.removeEventListener("appinstalled", onChange);
-    };
+    setDismissed(isInstallDismissed());
   }, []);
 
+  if (!clientReady || standalone || dismissed) return null;
+
   function dismiss() {
+    dismissInstall();
     setDismissed(true);
-    try {
-      window.localStorage.setItem(DISMISS_KEY, "1");
-    } catch {
-      // Storage can be blocked (private mode); dismissal still holds this visit.
-    }
   }
 
   async function install() {
@@ -84,9 +58,7 @@ export function InstallPrompt() {
     }
   }
 
-  if (!clientReady || standalone || dismissed) return null;
-
-  if (canInstall) {
+  if (canPrompt) {
     return (
       <Card>
         <CardHeader>
@@ -122,9 +94,8 @@ export function InstallPrompt() {
             Install app
           </CardTitle>
           <CardDescription>
-            On iPhone and iPad: tap the Share button, then{" "}
-            <strong>Add to Home Screen</strong>. Installing also lets you turn
-            on push notifications.
+            On iPhone and iPad: {IOS_INSTALL_HINT}. Installing also lets you
+            turn on push notifications.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-2">
